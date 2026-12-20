@@ -1,193 +1,191 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <title>Planck Clock</title>
-  </head>
-
-  <style>
-    table {
-      border-collapse:collapse;
-      margin-left: auto;
-      margin-right: auto;
-    }
-    td {
-      padding: 4px;
-    }
-  </style>
-
-  <script type = "text/javascript" src = "js/MathContext.js"></script>
-  <script type = "text/javascript" src = "js/BigDecimal.js"></script>
-  <script type = "text/javascript" src = "js/biginteger.js"></script>
-
-  <script type="text/javascript">
-    function timeToString(bigTime, secQ = true, short = false, coloroverride = false) {
-      timeString = bigTime.toString(16);
-
-      if (bigTime < 0) timeString = timeString.substring(1, timeString.length);
-
-      year = date = minute = second = "";
-
-      if (timeString.length >= 43) {
-        year = "<small>" + timeString.substring(timeString.length - 44, timeString.length - 42) + "</small> ";
-      }
-      if (timeString.length >= 41) {
-        date = "<big>" + timeString.substring(timeString.length - 42, timeString.length - 40) + "</big>:";
-      }
-      if (timeString.length >= 39) {
-        minute = "<big>" + timeString.substring(timeString.length - 40, timeString.length - 38) + "</big> ";
-      }
-      if (secQ && timeString.length >= 37) {
-        if (!short || date == "") {
-          second = "<small>" + timeString.substring(timeString.length - 38, timeString.length - 36) + "</small>";
-        } else {
-          second = "<small><font style = \"opacity: .0\">00</font></small>"
-        }
-      }
-
-      result = year + date + minute + second;
-      if ((result == "") || (result == "<small>-</small>")) result = "<big>0</big>";
-
-      return result;
-    }
-
-    function fullTimeToString(bigTime) {
-      timeString = bigTime.toString(16);
-
-      era = "<small>" + timeString.substring(timeString.length - 51, timeString.length - 48) + "</small> ";
-      age = "<small>" + timeString.substring(timeString.length - 48, timeString.length - 44) + "</small> ";
-      year = "<small>" + timeString.substring(timeString.length - 44, timeString.length - 42) + "</small> ";
-      date = "<big>" + timeString.substring(timeString.length - 42, timeString.length - 40) + "</big>:";
-      minute = "<big>" + timeString.substring(timeString.length - 40, timeString.length - 38) + "</big> ";
-      second = "<small>" + timeString.substring(timeString.length - 38, timeString.length - 36) + "</small>";
-
-      return era + age + year + date + minute + second;
-    }
-
-    function bigTime(today) {
-      var b = BigInteger.parse(String(today.getTime()));
-      b = b.multiply(new BigDecimal("1.85488921611077614362073522501613984835872810662879E40"));
-      b = b.add(new BigDecimal("8071833529780809902742760646451040575040216335127996084558318"));
-
-      return b;
-    }
-
-    function time(today, subsec = true) {
-      return '<font size = "2" face = "courier">' + timeToString(bigTime(today), subsec, false, true) + '</font>';
-    }
-
-    function fulltime(today) {
-      return '<font size = "10" face = "courier">' +
-        fullTimeToString(bigTime(today)) +
-        ' <font size = "-1">&middot10<sup>24</sup> &#177 2&middot10<sup>30</sup></font>' +
-        '</font>';
-    }
-
-    function diff(today, coloroverride = false) {
-      return '<font size = "2" face = "courier">' +
-        timeToString(bigTime(today).subtract(bigTime(new Date())), true, true, coloroverride) +
-        '</font>';
-    }
-
-    function diff2(date1, date2, coloroverride = false) {
-      return '<font size = "2" face = "courier">' +
-        timeToString(bigTime(date2).subtract(bigTime(date1)), true, true, coloroverride) + '</font>';
-    }
-
-    function fraction(date1, date2) {
-      result = '<font size = "2" face = "courier">';
-
-      if (date1 <= new Date() && new Date() < date2) {
-        result += '.';
-        duration = bigTime(date2).subtract(bigTime(date1));
-        passedDuration = bigTime(new Date()).subtract(bigTime(date1));
-        result += '<big><b>' +
-          passedDuration.multiply(4096).divide(duration).add(4096).toString(16).substring(1, 4) +
-          '</big>';
-      } else if (date1 > new Date()) {
-        result += 'future';
-      } else {
-        result += 'past';
-      }
-      result += '</font>';
-
-      return result;
-    }
-
-    function event(name, dateBegin, dateEnd) {
-      rightAlignSeparator = "</td><td style = 'text-align: right;'>";
-      nameStyle = "";
-
-     color = "white";
-
-      if (dateBegin < new Date() && new Date() < dateEnd) {
-        color = "#CEDDA4";
-        rightAlignSeparator += "<b>";
-        nameStyle += "<b>";
-      }
-
-      if (dateEnd < new Date()) {
-        nameStyle += "<font color = \"gray\">";
-        rightAlignSeparator = "</td><td style = 'text-align: right;'><font color = \"gray\">";
-      }
-
-      coloroverride = false;
-      if (dateEnd < new Date()) coloroverride = true;
-
-      return "<tr bgcolor = " +
-        color +
-        "><td>" +
-        nameStyle +
-        name + rightAlignSeparator +
-        time(dateBegin, false) + rightAlignSeparator +
-        time(dateEnd, false) + rightAlignSeparator +
-        diff(dateBegin, coloroverride) + rightAlignSeparator +
-        diff(dateEnd, coloroverride) + rightAlignSeparator +
-        fraction(dateBegin, dateEnd) + rightAlignSeparator +
-        diff2(dateBegin, dateEnd, true) +
-        "</td></tr>";
-    }
-
-    // month should start with 1, i.e., for January, month = 1, as is conventional.
-    function dateFromUTC(year, month, day, hour = 0, minute = 0, second = 0) {
-      return new Date(Date.UTC(year, month - 1, day, hour, minute, second));
-    }
-
-    function startTime(first) {
-      if (first) lastUpd = new Date();
-
-      ftstrmaxpi = fulltime(new Date());
-
-      document.getElementById('curtimemaxpi').innerHTML = ftstrmaxpi;
-
-      if (diff(lastUpd).length > 49) first = 1;
-
-      var eventTable = "";
-      eventTable +=
-        "<tr><td width = '250'>Event</td>" +
-        "<td width = '100' style = 'text-align: right;'>Begin</td>" +
-        "<td width = '200' style = 'text-align: right;'>End</td>" +
-        "<td width = '200' style = 'text-align: right;'>Till Begin</td>" +
-        "<td width = '200' style = 'text-align: right;'>Till End</td>" +
-        "<td style = 'text-align: right' width = '200'>Fraction</td>" +
-        "<td width = '200' style = 'text-align: right;'>Duration</td></tr>";
-
-      eventTable += event('COVID-19 Pandemic (estimate)', dateFromUTC(2019, 12, 1, 0, 0), dateFromUTC(2021, 7, 1, 0, 0));
-
-      eventTable += "<tr><td></td></tr>";
-      eventTable += event('M2:SRaSPOT', dateFromUTC(2020, 11, 20, 23, 30), dateFromUTC(2020, 11, 21, 23, 30));
-      eventTable += event('M3:GSMNP', dateFromUTC(2020, 11, 25, 23, 30), dateFromUTC(2020, 11, 29, 23, 30));
-
-      document.getElementById('eventtable').innerHTML = eventTable;
-
-      lastUpd = new Date();
-
-      t = setTimeout("startTime(0)", 75);
-    }
-  </script>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05090f">
+  <meta name="description" content="Watch the time since the Big Bang tick by in hexadecimal Planck intervals. Read Argam numerals, capture all 52 digits, and keep a personal calendar.">
+  <title>Planck Clock</title>
+  <link rel="icon" href="./assets/clock.svg">
+  <link rel="preload" href="./assets/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
 </head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icons" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5q0-2-2-2H5q-2 0-2 2v8q0 2 2 2"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m16 4 4 4M4 16 17 3q1.5-1.5 3.5.5T21 7L8 20l-5 1z"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 13q0 2 2 2h8q2 0 2-2l1-13m-9 4v7m4-7v7"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  </svg>
 
-<body onload = "startTime(1)">
-  <h1 style = "text-align: center;"><div id = "curtimemaxpi"> </div></h1>
-  <font size = "3"><table id = "eventtable"> </table></font>
+  <main>
+    <section class="sky" aria-label="Live clock">
+      <header>
+        <div class="brand">
+          <img src="./assets/clock.svg" alt="" width="38" height="38">
+          <h1>Planck Clock</h1>
+          <button class="version" id="version" title="About this calibration" aria-haspopup="dialog">v1</button>
+        </div>
+        <nav aria-label="Learn more">
+          <button class="subtle" id="guide-button" aria-haspopup="dialog">
+            <svg class="icon"><use href="#book"/></svg><span>Reading guide</span>
+          </button>
+          <a class="github" href="https://github.com/maxitg/PlanckClock" aria-label="Source on GitHub" title="Source on GitHub">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 .7A11.6 11.6 0 0 0 8.33 23.3c.58.1.79-.25.79-.56v-2.16c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.73.08-.72.08-.72 1.16.08 1.78 1.2 1.78 1.2 1.04 1.76 2.71 1.26 3.37.96.11-.75.41-1.26.74-1.55-2.57-.3-5.28-1.29-5.28-5.74 0-1.27.46-2.31 1.2-3.12-.11-.29-.51-1.47.12-3.07 0 0 .97-.31 3.19 1.19a11.1 11.1 0 0 1 5.8 0c2.21-1.5 3.19-1.19 3.19-1.19.63 1.6.23 2.78.11 3.07a4.52 4.52 0 0 1 1.2 3.12c0 4.46-2.72 5.44-5.3 5.73.42.36.79 1.06.79 2.14v3.21c0 .31.2.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+          </a>
+        </nav>
+      </header>
+
+      <div class="instrument">
+        <h2 class="eyebrow"><span class="light"></span>Time since the Big Bang</h2>
+        <div class="reading" id="clock" role="timer" aria-live="off"></div>
+        <noscript>Enable JavaScript to run the Planck clock.</noscript>
+        <div class="earth">
+          <svg class="icon"><use href="#globe"/></svg>
+          <time id="earth-date"></time>
+          <span class="dot"></span>
+          <time id="earth-time"></time>
+        </div>
+        <div class="tools">
+          <div class="switch" role="group" aria-label="Numerals">
+            <button data-mode="argam" aria-pressed="true">Argam</button>
+            <button data-mode="hex" aria-pressed="false">A–F</button>
+          </div>
+          <button class="glass" id="full" aria-haspopup="dialog">
+            <svg class="icon"><use href="#layers"/></svg>Full count
+          </button>
+          <button class="glass square" id="copy-reading" aria-label="Copy clock reading" title="Copy clock reading"><svg class="icon"><use href="#copy"/></svg></button>
+          <button class="glass square" id="focus-clock" aria-label="Expand clock" title="Expand clock"><svg class="icon"><use href="#expand"/></svg></button>
+        </div>
+        <div class="feedback" role="status" id="copied"></div>
+      </div>
+    </section>
+
+    <section class="events" aria-labelledby="events-title">
+      <div class="section-heading">
+        <h2 id="events-title">My events</h2>
+        <button class="primary" id="add" aria-haspopup="dialog"><svg class="icon"><use href="#plus"/></svg>Add event</button>
+      </div>
+      <div class="empty" id="empty">
+        <svg class="calendar" viewBox="0 0 98 68" fill="none" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <g stroke-width="2" transform="translate(30 15)">
+            <rect x="0" y="4" width="38" height="36" rx="6" fill="#102428"/>
+            <path d="M1 15h36M10 0v8M28 0v8"/>
+            <path d="M19 20q.4 7 7 7-6.6.5-7 7-.4-6.5-7-7 6.6-.5 7-7" fill="currentColor" stroke-width="1"/>
+          </g>
+          <path d="M30 34C1 54 22 61 63 40 91 26 88 15 68 20" stroke-width="1.3" opacity=".65"/>
+          <path d="M19 17v8m-4-4h8m53 24v6m-3-3h6" stroke-width="1.6"/>
+          <g fill="currentColor"><circle cx="60" cy="9" r="1"/><circle cx="10" cy="40" r=".6"/><circle cx="88" cy="35" r=".6"/><circle cx="24" cy="59" r=".6"/></g>
+        </svg>
+        <div>
+          <h3>No events yet</h3>
+          <p>Add an event to see its date and time on the Planck clock.</p>
+        </div>
+      </div>
+      <ul id="event-list"></ul>
+      <p id="storage" role="status"><svg class="icon"><use href="#lock"/></svg>Events are saved only in this browser.</p>
+    </section>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="section-heading">
+      <h2 id="guide-title">Reading guide</h2>
+      <button class="close square" aria-label="Close"><svg class="icon"><use href="#x"/></svg></button>
+    </div>
+    <p>The clock counts Planck intervals since the Big Bang. Each place is worth sixteen times the one to its right.</p>
+    <h3>Six digits after nine</h3>
+    <div id="key"></div>
+    <p>Switch between Michael De Vlieger’s <a href="https://www.vincico.com/arqam/arqamexample20090611.pdf">Argam numerals</a> and A–F for ordinary hexadecimal.</p>
+    <h3>Four groups of four</h3>
+    <p>Each mark tells you how often the digit before it ticks.</p>
+    <dl class="places">
+      <dt><b>∷</b> doz</dt><dd>10.72 million years</dd>
+      <dt><b>∵</b> und</dt><dd>163.63 years</dd>
+      <dt><b>:</b> dec</dt><dd>21 hours 53 minutes</dd>
+      <dt><b>•</b> nov</dt><dd>1.202 seconds</dd>
+    </dl>
+    <p>Try the two digits on either side of the colon. In <strong>01:8C</strong>, 01 gives the day and 8C picks a slot about five minutes long.</p>
+    <p>Full count adds 36 more digits. Each line below a mark shifts it sixteen places to the right. The last digit counts single Planck intervals.</p>
+    <button class="text-link" id="about-button">Why does the clock have a version?</button>
+  </dialog>
+
+  <dialog id="calibration" aria-labelledby="calibration-title">
+    <div class="section-heading">
+      <h2 id="calibration-title">Clock version <span class="version-text"></span></h2>
+      <button class="close square" aria-label="Close"><svg class="icon"><use href="#x"/></svg></button>
+    </div>
+    <p>Two estimates set this clock. How old is the universe, and how many Planck intervals fit in a second? Even a small change to either can move a date by many digits.</p>
+    <p>Version 1 keeps the original clock’s starting count and rate. That gives everyone using this version the same reading for a given instant. The fine digits are a convention.</p>
+    <h3>Age of the universe</h3>
+    <p>The clock gives about 13.7896 billion years. A <a href="https://arxiv.org/pdf/2506.20707#page=47">joint CMB and DESI analysis</a> gives 13.781 ± 0.012 billion years under the standard flat ΛCDM model.</p>
+    <h3>One Planck interval</h3>
+    <p>Our rate implies 5.391158 × 10<sup>−44</sup> seconds, about 1.49 standard uncertainties below the <a href="https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf#page=45">CODATA estimate</a> of (5.391247 ± 0.000060) × 10<sup>−44</sup> seconds.</p>
+    <p>When either uncertainty shrinks tenfold, the next version can adjust one digit, keeping the others unless a carry or borrow is needed. Your saved events keep their Earth dates.</p>
+  </dialog>
+
+  <dialog id="snapshot" aria-labelledby="snapshot-title">
+    <div class="section-heading">
+      <h2 id="snapshot-title">Full count <span class="version-text"></span></h2>
+      <button class="close square" aria-label="Close"><svg class="icon"><use href="#x"/></svg></button>
+    </div>
+    <p id="sample-event"></p>
+    <p>52 hexadecimal digits at <time id="sample-time"></time></p>
+    <div id="sample" class="reading" role="img"></div>
+    <code id="raw"></code>
+    <div class="actions">
+      <button id="resample" class="glass">Refresh</button>
+      <button class="primary" id="copy-full"><svg class="icon"><use href="#copy"/></svg>Copy 52 digits</button>
+    </div>
+    <div class="feedback" role="status" id="full-copied"></div>
+  </dialog>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <div class="section-heading">
+      <h2 id="editor-title">Add event</h2>
+      <button class="close square" aria-label="Close"><svg class="icon"><use href="#x"/></svg></button>
+    </div>
+    <form id="event-form">
+      <label>Event name<input id="name" required maxlength="100" placeholder="e.g. First day of spring" autocomplete="off"></label>
+      <label>Start<input id="start" type="datetime-local" required min="0001-01-01T00:00" max="9999-12-31T23:59"></label>
+      <button type="button" id="toggle-end" class="text-link" aria-controls="end-field" aria-expanded="false">Add end time</button>
+      <label id="end-field" hidden>End<input id="end" type="datetime-local" required disabled min="0001-01-01T00:00" max="9999-12-31T23:59"></label>
+      <p id="timezone"></p>
+      <div class="actions">
+        <button type="button" class="close glass">Cancel</button>
+        <button class="primary" type="submit">Save event</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="delete-title">
+    <div class="section-heading"><h2 id="delete-title">Delete event?</h2></div>
+    <p id="delete-text"></p>
+    <div class="actions">
+      <button class="close glass" autofocus>Cancel</button>
+      <button class="danger" id="delete">Delete</button>
+    </div>
+  </dialog>
+
+  <template id="item">
+    <li>
+      <div class="event-title">
+        <h3></h3>
+        <div>
+          <button class="edit square" aria-label="Edit event" title="Edit event"><svg class="icon"><use href="#edit"/></svg></button>
+          <button class="remove square" aria-label="Delete event" title="Delete event"><svg class="icon"><use href="#trash"/></svg></button>
+        </div>
+      </div>
+      <div class="event-dates"></div>
+      <div class="relative"></div>
+    </li>
+  </template>
 </body>
 </html>

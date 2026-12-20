@@ -1,11 +1,47 @@
-# Planck Clock
+# [Planck Clock](https://maxitg.github.io/PlanckClock/)
 
-This is a clock and a calendar displaying time in Planck units, in hex, from the Big Bang (the error bar is displayed and is very large).
+A hexadecimal clock and personal calendar counting Planck intervals since the Big Bang.
 
-<img src="READMEImages/clock.png">
+[![Planck Clock showing sixteen Argam numerals above a mountain skyline](READMEImages/clock.webp)](https://maxitg.github.io/PlanckClock/)
 
-This is intended for fun (given the huge error bar) and as a demonstration of what clocks might look like in a distant future when humans are interplanetary, and the time from the Big Bang is known with subsecond precision.
+## Reading the clock
 
-## Installation
+The large display shows the first 16 of 52 hexadecimal digits. Read each mark as the name of the place immediately before it.
 
-To install, configure your webserver to serve the website from `/var/www/clock/`, and run `./install.sh` from the repository root.
+| Mark | Place | One step |
+| --- | --- | --- |
+| ∷ | doz | 10.72 million years |
+| ∵ | und | 163.63 years |
+| : | dec | 21 hours 53 minutes |
+| • | nov | 1.202 seconds |
+
+For a short appointment, take two digits from each side of the colon. In `01:8C`, the day is `01` and the time slot is `8C`. One slot lasts about five minutes and eight seconds. This short reading repeats every 256 decs, about 233 Earth days.
+
+Switch between Argam and A–F or open **Reading guide** to learn the numerals. **Full count** captures one instant, including the 36 digits beyond the nov. Each bar under a mark shifts it 16 digits to the right. Copying the full count gives plain hexadecimal with all leading zeros.
+
+**My events** accepts a local start and optional end. Select a saved Planck timestamp to see all 52 digits. Events are stored as Unix milliseconds in the browser's local storage. They stay on the same browser profile and origin, survive a calibration change, and disappear if you clear site data. There is no server-side event store.
+
+## Clock calibration v1
+
+The version identifies the conversion between Earth time and the count. Version 1 gives the [previous web clock's constants](https://github.com/maxitg/PlanckClock/blob/350fb09/index.html#L66-L72) their first explicit label. With Unix time in milliseconds, the formula is
+
+```text
+epoch = 8071833529780809902742760646451040575040216335127996084558318
+rate  = 1.85488921611077614362073522501613984835872810662879 × 10^40
+count = floor(epoch + milliseconds × rate)
+```
+
+[The implementation](clock.js) uses a rational rate and native BigInt arithmetic, rounding down only once. The browser supplies the time. The extra digits specify a reproducible convention, with no claim to physical precision beyond the input clock or the underlying measurements.
+
+### December 2026 review
+
+- **Age.** The convention implies about 13.7896 billion Julian years. Under flat ΛCDM, [Planck 2015](https://arxiv.org/pdf/1502.01589#page=32) reported 13.799 ± 0.021 billion years for a combined data set. The newer [CMB-SPA and DESI fit, Table VI](https://arxiv.org/pdf/2506.20707#page=47) gives 13.781 ± 0.012 billion years. The inferred age depends on the cosmological model and data set.
+- **Rate.** One v1 interval lasts about 5.39115755 × 10⁻⁴⁴ s. [CODATA 2014](https://physics.nist.gov/cuu/pdf/CODATA_RMP2016.pdf#page=56) gave 5.39116(13) × 10⁻⁴⁴ s. The [2022 adjustment](https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf#page=45) gives 5.391247(60) × 10⁻⁴⁴ s. The v1 interval falls 1.49 standard uncertainties below that central value.
+
+Neither uncertainty improved by a factor of ten in this comparison. Keep v1 until the next tenfold improvement in either measurement. At that point, adjust the relevant digit, preserve the other digits except for carries or borrows, and increment the calibration version. Keep earlier reference readings in the tests.
+
+## Development
+
+Serve the repository root over HTTP, for example with `python3 -m http.server 8000`, then open [localhost:8000](http://localhost:8000/). Run `node --test` with Node.js 22 or later. No package installation or build step is needed.
+
+GitHub Pages serves the root of `master`. All assets use relative paths. The site uses [Michael De Vlieger’s Hexadecimal Argam](https://www.vincico.com/arqam/arqamexample20090611.pdf) as drawn for *Sixteen digits on the Planck clock*, [Manrope](assets/manrope-OFL.txt) under the SIL Open Font License, and a generated night landscape.
