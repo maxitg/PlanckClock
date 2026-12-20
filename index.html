@@ -2,6 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="canonical" href="https://maxitg.github.io/PlanckClock/">
+  <script>
+    // Keep legacy HTTP forwards on the same storage origin as direct visits.
+    if (location.protocol === 'http:' && location.hostname === 'maxitg.github.io') {
+      const secure = new URL(location.href)
+      secure.protocol = 'https:'
+      location.replace(secure.href)
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#05090f">
   <meta name="description" content="Watch the time since the Big Bang tick by in hexadecimal Planck intervals. Read Argam numerals, capture all 52 digits, and keep a personal calendar.">
