@@ -98,8 +98,10 @@ export function eventAnchor(ms) {
 }
 
 function formatNovs(delta) {
-  const novs = (delta < 0n ? -delta : delta).toString(16).toUpperCase().padStart(5, '0')
-  return (delta < 0n ? '−' : '') + novs.slice(0, -4) + ':' + novs.slice(-4)
+  const digits = (delta < 0n ? -delta : delta).toString(16).toUpperCase()
+  const sign = delta < 0n ? '−' : ''
+  if (digits.length <= 4) return sign + digits + '·'
+  return sign + digits.slice(0, -4) + ':' + digits.slice(-4)
 }
 
 export function duration(from, to) {
@@ -125,30 +127,32 @@ export function countdown(now, target) {
   return countdownFrom(countAt(now), eventCount(target))
 }
 
-// Block state for compositor-driven countdown reels (last two hex nov digits).
+// The reels handle the last two digits. Resync when the prefix, sign or
+// number of visible reels changes as the countdown decreases through zero.
+function nextBlockValue(remaining) {
+  if (remaining >= 0x100n) return (remaining & ~0xFFn) - 1n
+  if (remaining >= 0x10n) return 0xFn
+  if (remaining > 0n) return 0n
+  if (remaining === 0n) return -1n
+  if (remaining > -0x10n) return -0x10n
+  return -((-remaining & ~0xFFn) + 0x100n)
+}
+
 export function countdownBlock(nowTicks, anchor) {
   const delta = anchor - nowTicks
   const remaining = delta > 0n ? (delta + nov - 1n) >> 144n : -((-delta) >> 144n)
   const text = formatNovs(remaining)
-  const hi = text.slice(0, -2)
-  if (remaining === 0n) {
-    const next = millisecondAt(anchor + nov)
-    return { hi, d1: 0, d0: 0, dir: 0, frac: 0, text, next, nextNov: next }
-  }
   const absR = remaining > 0n ? remaining : -remaining
   const d0 = Number(absR & 15n)
-  const d1 = Number((absR >> 4n) & 15n)
-  const dir = remaining > 0n ? -1 : 1
-  const novStart = remaining > 0n ? anchor - (remaining << 144n) : anchor + (absR << 144n)
+  const d1 = absR < 0x10n ? null : Number((absR >> 4n) & 15n)
+  const hi = text.replace(/·$/, '').slice(0, d1 === null ? -1 : -2)
+  const dir = remaining === 0n ? 0 : remaining > 0n ? -1 : 1
+  const novStart = anchor - remaining * nov
   const frac = Number(nowTicks - novStart) / Number(nov)
-  const next = remaining > 0n
-    ? (remaining >= 0x100n
-        ? millisecondAt(anchor - (((remaining & ~0xFFn) - 1n) << 144n))
-        : millisecondAt(anchor))
-    : millisecondAt(anchor + (((absR & ~0xFFn) + 0x100n) << 144n))
   return {
-    hi, d1, d0, dir, frac, text, next,
-    nextNov: millisecondAt(anchor - ((remaining - 1n) << 144n)),
+    hi, d1, d0, dir, frac, text,
+    next: millisecondAt(anchor - nextBlockValue(remaining) * nov),
+    nextNov: millisecondAt(novStart + nov),
   }
 }
 

@@ -83,7 +83,11 @@ function addDetails(event, row, durationText) {
     const line = document.createElement('div')
     line.className = 'summary'
     summary = { untilEnd: iptText(''), progress: document.createElement('span') }
-    line.append('Until end ', summary.untilEnd, ' · Duration ', iptText(durationText), ' · ', summary.progress)
+    const untilEnd = document.createElement('span')
+    const durationLabel = document.createElement('span')
+    untilEnd.append('Until end ', summary.untilEnd)
+    durationLabel.append('Duration ', iptText(durationText))
+    line.append(untilEnd, durationLabel, summary.progress)
     cell.append(line)
   }
   if (!event.solar) {
@@ -151,14 +155,17 @@ function makeCountdownDisplay(cell) {
       if (block.hi !== prevHi) {
         prevHi = block.hi
         hiText.data = block.hi
+        wrap.classList.toggle('has-decs', block.hi.includes(':'))
       }
-      if (block.dir === 0) {
-        d1.setStatic(0)
-        d0.setStatic(0)
+      const k0 = block.dir < 0 ? 15 - block.d0 : block.d0
+      if (block.dir === 0) d0.setStatic(0)
+      else d0.start(block.dir, 16 * novMs, (k0 + block.frac) * novMs, timelineTime)
+
+      d1.el.hidden = block.d1 === null
+      if (block.d1 === null) {
+        d1.stop()
       } else {
-        const k0 = block.dir < 0 ? 15 - block.d0 : block.d0
         const k1 = block.dir < 0 ? 15 - block.d1 : block.d1
-        d0.start(block.dir, 16 * novMs, (k0 + block.frac) * novMs, timelineTime)
         d1.start(block.dir, 256 * novMs, (k1 * 16 + k0 + block.frac) * novMs, timelineTime)
       }
     },
@@ -177,7 +184,9 @@ function makeRow(event, edit, remove, onExpand) {
   stamp(row.querySelector('.start'), event.start)
   stamp(row.querySelector('.end'), event.end)
   const durationText = event.end === null ? '—' : duration(event.start, event.end)
-  row.querySelector('.duration').textContent = durationText
+  const durationCell = row.querySelector('.duration')
+  durationCell.textContent = durationText
+  durationCell.classList.toggle('has-decs', durationText.includes(':'))
   if (event.solar) {
     row.classList.add('solar')
     row.querySelector('.row-tools').innerHTML = '<svg class="icon" aria-label="Civil light"><use href="#sun"/></svg>'

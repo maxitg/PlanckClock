@@ -31,7 +31,9 @@ The numeral switch applies to every IPT reading, including events. In Argam mode
 
 A mark fixes the places of the digits around it. The editor picks the nearest matching interval relative to when the row opened, breaking ties toward the future, then uses the beginning of that interval. For example, around `9544:5B00`, both `44:70` and `:70` select `9544:7000`. Add more leading digits to disambiguate distant dates. The editor accepts ∷, ∵, : and ·, a period for ·, and optional IPT or IPTv1 suffixes. You can enter up to two digits after · within the millisecond resolution of saved dates.
 
-Each countdown ticks in novs relative to the exact event time. A countdown reaches zero when its event occurs. After that, it counts complete elapsed novs with a minus sign. Each end time has its own tick schedule, including dates entered in Gregorian seconds and the solar events below.
+Countdowns and durations under one dec show whole novs without leading zeros, as in `95·`. From one dec onward, the colon separates decs from four nov digits, as in `1:0095`.
+
+Each countdown ticks in novs relative to the exact event time. A countdown reaches `0·` when its event occurs. After that, it counts complete elapsed novs with a minus sign. Each end time has its own tick schedule, including dates entered in Gregorian seconds and the solar events below.
 
 Events are saved locally as Unix milliseconds. They stay on the same browser profile and origin, survive a calibration change, and disappear if you clear site data. Use **Export events** before changing browsers or domains, then **Import events** on the new site. Imports skip duplicate entries and preserve other events. There is no server-side event store.
 

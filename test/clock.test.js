@@ -91,9 +91,9 @@ test('IPT boundaries round into the correct nov, including pre-1970 instants', (
   }
   const a = parseIpt(':70', now)
   const b = parseIpt(':72', now)
-  assert.equal(duration(a, b), '0:0200')
-  assert.equal(duration(b, a), '−0:0200')
-  assert.equal(duration(a, a + 1), '0:0000')
+  assert.equal(duration(a, b), '200·')
+  assert.equal(duration(b, a), '−200·')
+  assert.equal(duration(a, a + 1), '0·')
 })
 
 test('event board shows hex fractions only during a range', () => {
@@ -104,6 +104,28 @@ test('event board shows hex fractions only during a range', () => {
   assert.equal(progressAt(range, 5096), '.800')
   assert.equal(progressAt(range, 9191), '.FFF')
   assert.equal(progressAt(range, 9192), 'Done')
+})
+
+test('intervals use a trailing nov mark only below one dec', () => {
+  const start = parseIpt('9544:A750', now)
+  for (const [stamp, expected] of [
+    ['9544:A750', '0·'],
+    ['9544:A75F', 'F·'],
+    ['9544:A760', '10·'],
+    ['9544:A7E5', '95·'],
+    ['9545:A74F', 'FFFF·'],
+    ['9545:A750', '1:0000'],
+    ['9545:A7EA', '1:009A'],
+    ['9554:A750', '10:0000'],
+  ]) {
+    const end = parseIpt(stamp, now)
+    const negative = end === start ? expected : '−' + expected
+    assert.equal(eventStamp(end), stamp)
+    assert.equal(duration(start, end), expected)
+    assert.equal(duration(end, start), negative)
+    assert.equal(countdown(start, end).text, expected)
+    assert.equal(countdown(end, start).text, negative)
+  }
 })
 
 test('copied readings omit the trailing mark and version, and round trip', () => {
@@ -118,22 +140,22 @@ test('countdowns tick relative to each event, including within a wall nov', () =
   const base = parseIpt(':70', now)
   const first = base + 200
   const second = base + 790
-  assert.deepEqual(countdown(base, first), { text: '0:0001', next: first })
-  assert.deepEqual(countdown(base, second), { text: '0:0001', next: second })
-  assert.equal(countdown(first - 1, first).text, '0:0001')
-  assert.equal(countdown(first, first).text, '0:0000')
-  assert.equal(countdown(first, second).text, '0:0001')
-  assert.equal(countdown(nextNov(base), first).text, '0:0000')
+  assert.deepEqual(countdown(base, first), { text: '1·', next: first })
+  assert.deepEqual(countdown(base, second), { text: '1·', next: second })
+  assert.equal(countdown(first - 1, first).text, '1·')
+  assert.equal(countdown(first, first).text, '0·')
+  assert.equal(countdown(first, second).text, '1·')
+  assert.equal(countdown(nextNov(base), first).text, '0·')
   assert.equal(countdown(first, first).next, first + 1203)
-  assert.equal(countdown(first + 1203, first).text, '−0:0001')
-  assert.equal(duration(first, first + 1100), '0:0000')
-  assert.equal(duration(first, first + 1203), '0:0001')
+  assert.equal(countdown(first + 1203, first).text, '−1·')
+  assert.equal(duration(first, first + 1100), '0·')
+  assert.equal(duration(first, first + 1203), '1·')
 })
 
 test('absolute IPT countdowns stay aligned and fractional schedules never accumulate drift', () => {
   const start = parseIpt(':70', now)
   const end = parseIpt(':72', now)
-  assert.deepEqual(countdown(start, end), { text: '0:0200', next: nextNov(start) })
+  assert.deepEqual(countdown(start, end), { text: '200·', next: nextNov(start) })
   for (const target of [end, end + 319, -14829340001]) {
     let ms = target - 500000
     for (let i = 0; i < 1000; ++i) {
@@ -162,9 +184,13 @@ test('countdownBlock schedules prefix boundaries and reel phase across sign and 
   for (const target of targets) {
     const anchor = eventAnchor(target)
     for (const startMs of [
+      target - Math.round(65538 * novMs),
       target - Math.round(258 * novMs),
+      target - Math.round(18 * novMs),
       target - Math.round(3 * novMs),
+      target + Math.round(14 * novMs),
       target + Math.round(254 * novMs),
+      target + Math.round(65534 * novMs),
     ]) {
       let blockAt = startMs
       let blk = countdownBlock(countAt(blockAt), anchor)
@@ -176,16 +202,19 @@ test('countdownBlock schedules prefix boundaries and reel phase across sign and 
         }
         const expected = countdown(ms, target).text
         const elapsed = ms - blockAt
-        let d1 = 0, d0 = 0
+        let d1 = '', d0 = 0
         if (blk.dir !== 0) {
           const k0 = blk.dir < 0 ? 15 - blk.d0 : blk.d0
-          const k1 = blk.dir < 0 ? 15 - blk.d1 : blk.d1
           const s0 = Math.floor((((k0 + blk.frac) * novMs + elapsed) % (16 * novMs)) / novMs) & 15
-          const s1 = Math.floor((((k1 * 16 + k0 + blk.frac) * novMs + elapsed) % (256 * novMs)) / (16 * novMs)) & 15
           d0 = blk.dir < 0 ? 15 - s0 : s0
-          d1 = blk.dir < 0 ? 15 - s1 : s1
+          if (blk.d1 !== null) {
+            const k1 = blk.dir < 0 ? 15 - blk.d1 : blk.d1
+            const s1 = Math.floor((((k1 * 16 + k0 + blk.frac) * novMs + elapsed) % (256 * novMs)) / (16 * novMs)) & 15
+            d1 = (blk.dir < 0 ? 15 - s1 : s1).toString(16)
+          }
         }
-        const actual = blk.hi + d1.toString(16).toUpperCase() + d0.toString(16).toUpperCase()
+        const mark = blk.hi.includes(':') ? '' : '·'
+        const actual = blk.hi + (d1 + d0.toString(16)).toUpperCase() + mark
         if (actual !== expected) {
           assert.ok(actual === countdown(ms - 1, target).text || actual === countdown(ms + 1, target).text)
         }

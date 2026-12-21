@@ -287,7 +287,6 @@ h3 { font-size: 17px; letter-spacing: -.25px; }
 button:disabled { opacity: .55; cursor: default; }
 table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; white-space: nowrap; }
 th, td { padding: 0 8px; }
-/* All event times and intervals have four digits after the colon. */
 th:not(:first-child), .event td:not(:first-child) { text-align: right; }
 th:first-child, td:first-child { padding-left: 17px; }
 th:last-child, td:last-child { padding-right: 13px; }
@@ -323,6 +322,9 @@ td {
 .active { background: #0e292c; }
 .active td:first-child { box-shadow: inset 3px 0 var(--mint); }
 .cd { display: inline-flex; align-items: center; height: 20px; line-height: 20px; }
+/* Reserve the same dot width in either numeral font when the colon is present. */
+.cd::after, .duration.has-decs::after { content: "·"; }
+.has-decs::after { visibility: hidden; }
 .cd-win {
   display: inline-block;
   width: 1ch;
@@ -468,7 +470,7 @@ input:focus { outline-offset: 1px; }
   .events { width: 94%; }
   .event-name span { max-width: 21vw; }
   th:nth-child(5), th:nth-child(6), .to-end, .duration { display: none; }
-  .summary { display: block; color: var(--mint); }
+  .summary { display: flex; flex-wrap: wrap; column-gap: 1em; color: var(--mint); }
   #fractions { grid-template-columns: repeat(3, 1fr); width: min(84%, 440px); gap: 12px 0; }
   .group span { font-size: 11px; margin-top: 14px; }
   #event-form { grid-template-columns: 1fr 1fr; }
