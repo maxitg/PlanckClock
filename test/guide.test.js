@@ -29,9 +29,14 @@ test('labels give the duration of the last digit in each group', () => {
   assert.equal((6.582119569e-16 / 13.6e12 / tri.seconds).toFixed(1), '3.2')
 })
 
-test('each digit has its own example and a place name read from right to left', () => {
+test('each digit has a place name read from right to left and names its own unit', () => {
   const digits = Array.from({ length: 52 }, (_, index) => digitScale(index))
-  assert.equal(new Set(digits.map(d => d.description)).size, digits.length)
+  const triIndex = places.indexOf('tri') * 4 + 3
+  const known = digits.filter(d => d.description !== '????')
+  assert.equal(new Set(known.map(d => d.description)).size, known.length)
+  assert.ok(digits.every((d, i) => d.description !== '????' || i > triIndex))
+  assert.ok(known.every(d => d.description.includes(d.amount.slice(2))))
+  assert.ok(known.every(d => !/\bticks?\b/i.test(d.description)))
   assert.equal(new Set(digits.map(d => d.amount)).size, digits.length)
   assert.ok(digits.every(d => /^1 [a-z-]+$/.test(d.amount)))
   assert.deepEqual(digits.slice(4, 20).reverse().map(d => d.amount), [
