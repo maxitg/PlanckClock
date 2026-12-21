@@ -371,6 +371,8 @@ td {
 #event-form .actions { gap: 7px; }
 #event-form label { min-width: 0; margin: 0; color: var(--body); font-size: 12px; }
 #event-form input { height: 42px; margin-top: 6px; font: 14px var(--mono); }
+/* Safari uses inline-flex to center the native date and time fields. */
+#event-form input[type="datetime-local"] { display: revert; }
 #event-form #name { font-family: Manrope, sans-serif; }
 #event-form .switch button, #event-form .actions button { padding: 0 11px; }
 #preview { grid-column: 1 / -1; font-size: 13px; white-space: normal; }
