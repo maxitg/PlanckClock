@@ -117,6 +117,12 @@
         </div>
       </div>
       <p id="storage" role="status"><svg class="icon"><use href="#lock"/></svg>Events are saved only in this browser.</p>
+      <div class="transfer">
+        <button id="export" hidden>Export events</button>
+        <button id="import">Import events</button>
+        <input type="file" id="event-file" accept=".json,application/json" hidden>
+      </div>
+      <p id="transfer-status" role="status"></p>
     </section>
   </main>
 
@@ -135,16 +141,16 @@
       <dt><b>∷</b> doz</dt><dd>10.72 million years</dd>
       <dt><b>∵</b> und</dt><dd>163.63 years</dd>
       <dt><b>:</b> dec</dt><dd>21 hours 53 minutes</dd>
-      <dt><b>•</b> nov</dt><dd>1.202 seconds</dd>
+      <dt><b>·</b> nov</dt><dd>1.202 seconds</dd>
     </dl>
     <p>Try the two digits on either side of the colon. In <strong>01:8C</strong>, 01 gives the day and 8C picks a slot about five minutes long.</p>
     <h3>Entering events</h3>
-    <p>Use 0–9 and A–F. Include a place mark, such as <strong>44:70</strong>, <strong>:70</strong> or <strong>DE•3</strong>. A period works for •. You can add IPT or IPTv1.</p>
+    <p>Use 0–9 and A–F. Include a place mark, such as <strong>44:70</strong>, <strong>:70</strong> or <strong>DE·3</strong>. Use a middle dot or period before fractions. You can add IPT or IPTv1.</p>
     <p>The clock finds the interval nearest to when you opened the row and uses its start. Check the preview before saving. Include more digits on the left to pick a different occurrence.</p>
-    <p>Durations and countdowns show hexadecimal decs and novs. A minus sign means the time has passed. Progress shows the fraction elapsed in hexadecimal, so .800 means halfway.</p>
+    <p>Durations and countdowns show hexadecimal decs and novs. Each countdown ticks relative to its own event. Zero begins at the event, and a minus sign counts whole novs since then. Progress shows the fraction elapsed in hexadecimal, so .800 means halfway.</p>
     <h3>Display options</h3>
-    <p>Compact shows just decs and novs. Gregorian time adds local dates. Below the nov, the clock blends each numeral by how long it appeared during a frame. Each line below a mark shifts it sixteen places to the right.</p>
-    <p>Tap an event name for its full date and time. Turn on Civil light for the next dawn and dusk at your location. Tap it again to stop.</p>
+    <p>Compact shows just decs and novs. Highlight human scale brightens the four digits around the colon. Gregorian time adds local dates. Below the nov, the clock blends each numeral by how long it appeared during a frame. Each line below a mark shifts it sixteen places to the right.</p>
+    <p>Tap an event name for its full date and time. To move events to another browser or site, export them as a JSON file and import it there. Imports keep existing events. Turn on Civil light for the next dawn and dusk at your location. Tap it again to stop.</p>
     <p>Zen hides all controls. Tap anywhere or press Escape to leave.</p>
     <button class="text-link" id="about-button">Why does the clock have a version?</button>
   </dialog>
@@ -169,9 +175,9 @@
       <button class="close square" aria-label="Close"><svg class="icon"><use href="#x"/></svg></button>
     </div>
     <label><span>Compact clock<small>Show only decs and novs.</small></span><input type="checkbox" id="compact"></label>
-    <label><span>Highlight appointments<small>Brighten the two digits on each side of the colon.</small></span><input type="checkbox" id="accent"></label>
-    <label><span>Gregorian time<small>Show local dates on the clock and in the table.</small></span><input type="checkbox" id="gregorian"></label>
     <label><span>Below the nov<small>Blend the 36 faster digits over each screen refresh.</small></span><input type="checkbox" id="fine"></label>
+    <label><span>Highlight human scale<small>Brighten the two digits on each side of the colon.</small></span><input type="checkbox" id="accent"></label>
+    <label><span>Gregorian time<small>Show local dates on the clock and in the table.</small></span><input type="checkbox" id="gregorian"></label>
     <div class="actions"><button class="primary close">Done</button></div>
   </dialog>
 

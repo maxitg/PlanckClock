@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { calibration, countAt, hexAt, wallTime, localInput, parseLocal, duration, parseIpt, eventStamp } from '../clock.js'
-import { decodeEvents, progressAt } from '../events.js'
+import { calibration, countAt, hexAt, wallTime, localInput, parseLocal, countdown, nextNov, duration, parseIpt, eventStamp } from '../clock.js'
+import { decodeEvents, mergeEvents, progressAt } from '../events.js'
 
 test('v1 matches the published decimal formula down to the last interval', () => {
   // Independent Decimal evaluations, including fractional ticks on both sides of 1970.
@@ -14,13 +14,13 @@ test('v1 matches the published decimal formula down to the last interval', () =>
 })
 
 test('wall time omits the leading zero and stops at the nov', () => {
-  assert.equal(wallTime(hexAt(0)), '505∷EAD2∵3C23:170F•')
-  assert.equal(wallTime('23FBFED966018CDE31E9'), '23FB∷FED9∵6601:8CDE•')
+  assert.equal(wallTime(hexAt(0)), '505∷EAD2∵3C23:170F')
+  assert.equal(wallTime('23FBFED966018CDE31E9'), '23FB∷FED9∵6601:8CDE')
   const boundary = (0x0505ead267000000n << 144n) - calibration.unixEpoch
   const { ticksPerMsNumerator: n, ticksPerMsDenominator: d } = calibration
   const ms = (boundary * d + n - 1n) / n
-  assert.equal(wallTime(hexAt(ms - 1n)), '505∷EAD2∵66FF:FFFF•')
-  assert.equal(wallTime(hexAt(ms)), '505∷EAD2∵6700:0000•')
+  assert.equal(wallTime(hexAt(ms - 1n)), '505∷EAD2∵66FF:FFFF')
+  assert.equal(wallTime(hexAt(ms)), '505∷EAD2∵6700:0000')
 })
 
 test('local input round-trips dates and rejects missing hours', () => {
@@ -59,7 +59,7 @@ const now = Date.UTC(2026, 11, 21, 1)
 test('IPT shorthand restores a nearby prefix, respecting all embedded marks', () => {
   const target = 1797821148265
   for (const input of ['44:70', ':70', '9544:7000 IPT', '44:7 IPTv1', '505∷EAD2∵9544:7000•',
-    '505::ead2∵95 44:7000', '∵95447000', '95447000•', '44:70 00.', '44:7000·0']) {
+    '505::ead2∵95 44:7000', '∵95447000', '95447000•', '44:70 00.', '44:7000·0', '44:7000⋅0']) {
     assert.equal(parseIpt(input, now), target, input)
   }
   assert.equal(eventStamp(target), '9544:7000')
@@ -103,4 +103,55 @@ test('event board shows hex fractions only during a range', () => {
   assert.equal(progressAt(range, 5096), '.800')
   assert.equal(progressAt(range, 9191), '.FFF')
   assert.equal(progressAt(range, 9192), 'Done')
+})
+
+test('copied readings omit the trailing mark and version, and round trip', () => {
+  const hex = '0505EAD2954467B5'
+  for (const [compact, expected] of [[true, '9544:67B5'], [false, '505∷EAD2∵9544:67B5']]) {
+    assert.equal(wallTime(hex, compact), expected)
+    assert.equal(eventStamp(parseIpt(expected, now)), '9544:67B5')
+  }
+})
+
+test('countdowns tick relative to each event, including within a wall nov', () => {
+  const base = parseIpt(':70', now)
+  const first = base + 200
+  const second = base + 790
+  assert.deepEqual(countdown(base, first), { text: '0:0001', next: first })
+  assert.deepEqual(countdown(base, second), { text: '0:0001', next: second })
+  assert.equal(countdown(first - 1, first).text, '0:0001')
+  assert.equal(countdown(first, first).text, '0:0000')
+  assert.equal(countdown(first, second).text, '0:0001')
+  assert.equal(countdown(nextNov(base), first).text, '0:0000')
+  assert.equal(countdown(first, first).next, first + 1203)
+  assert.equal(countdown(first + 1203, first).text, '−0:0001')
+  assert.equal(duration(first, first + 1100), '0:0000')
+  assert.equal(duration(first, first + 1203), '0:0001')
+})
+
+test('absolute IPT countdowns stay aligned and fractional schedules never accumulate drift', () => {
+  const start = parseIpt(':70', now)
+  const end = parseIpt(':72', now)
+  assert.deepEqual(countdown(start, end), { text: '0:0200', next: nextNov(start) })
+  for (const target of [end, end + 319, -14829340001]) {
+    let ms = target - 500000
+    for (let i = 0; i < 1000; ++i) {
+      const { text, next } = countdown(ms, target)
+      assert.ok(next > ms && next - ms <= 1203)
+      assert.equal(countdown(next - 1, target).text, text)
+      assert.notEqual(countdown(next, target).text, text)
+      if (target === end) assert.equal(next, nextNov(ms))
+      ms = next
+    }
+  }
+})
+
+test('event imports preserve existing events and skip repeats', () => {
+  const event = { id: 'a', name: 'Old', start: now, end: null }
+  const newer = { ...event, name: 'New' }
+  const merged = mergeEvents([event], [event, newer])
+  assert.equal(merged.length, 2)
+  assert.deepEqual(merged[0], event)
+  assert.notEqual(merged[1].id, event.id)
+  assert.deepEqual(mergeEvents(merged, [event, newer]), merged)
 })

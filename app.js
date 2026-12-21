@@ -1,10 +1,10 @@
-import { calibration, countAtMicros, hexAt } from './clock.js'
+import { calibration, countAtMicros, hexAt, nextNov } from './clock.js'
 import { makeDisplay, makeFractions, numeralKey } from './display.js'
 import { setupEvents } from './events.js'
 
 const byId = id => document.getElementById(id)
 const drawClock = makeDisplay(byId('clock'))
-const updateEvents = setupEvents()
+setupEvents()
 const localDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' })
 const localTime = new Intl.DateTimeFormat('en-US', {
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZoneName: 'short',
@@ -20,15 +20,12 @@ function preference(key, value) {
 const phone = matchMedia('(max-width: 650px)')
 const modes = document.querySelectorAll('[data-mode]')
 let mode = preference('numerals') === 'hex' ? 'hex' : 'argam'
-let previousFrame, drawFractions, frame, timer, lastSecond, lastNov
+let previousFrame, drawFractions, frame, timer, lastSecond
 let clockOrigin = performance.timeOrigin
 
 function tick(now, hex) {
   drawClock(hex, mode, byId('compact').checked)
   const second = Math.floor(now / 1000)
-  const nov = hex.slice(0, 16)
-  if (nov !== lastNov || second !== lastSecond) updateEvents(now)
-  lastNov = nov
   if (second === lastSecond) return
   lastSecond = second
   if (byId('gregorian').checked) {
@@ -53,22 +50,25 @@ function animate(timestamp) {
   frame = requestAnimationFrame(animate)
 }
 
+function tickWallClock() {
+  const now = Date.now()
+  tick(now, hexAt(now))
+  const second = now + 1000 - now % 1000
+  const next = byId('gregorian').checked ? Math.min(nextNov(now), second) : nextNov(now)
+  timer = setTimeout(tickWallClock, Math.max(1, next - Date.now()))
+}
+
 function sync() {
-  clearInterval(timer)
+  clearTimeout(timer)
   cancelAnimationFrame(frame)
   if (document.hidden) return
   previousFrame = undefined
   lastSecond = undefined
-  const now = Date.now()
-  tick(now, hexAt(now))
   if (byId('fine').checked) {
     drawFractions ??= makeFractions(byId('fractions'))
     frame = requestAnimationFrame(animate)
   } else {
-    timer = setInterval(() => {
-      const ms = Date.now()
-      tick(ms, hexAt(ms))
-    }, 100)
+    tickWallClock()
   }
 }
 
@@ -93,7 +93,7 @@ for (const button of modes) {
 for (const input of document.querySelectorAll('#settings input')) {
   const saved = preference(input.id)
   input.checked = saved === null || saved === undefined
-    ? input.id === 'accent' || (input.id === 'compact' && phone.matches)
+    ? input.id === 'compact' && phone.matches
     : saved === 'true'
   input.onchange = () => {
     preference(input.id, input.checked)
@@ -122,7 +122,7 @@ byId('about-button').onclick = () => byId('calibration').showModal()
 byId('display').onclick = () => byId('settings').showModal()
 
 byId('copy-reading').onclick = async () => {
-  const text = byId('clock').getAttribute('aria-label') + ' IPTv' + calibration.version
+  const text = byId('clock').getAttribute('aria-label')
   const feedback = byId('copied')
   clearTimeout(feedback.messageTimer)
   try {

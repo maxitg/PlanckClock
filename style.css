@@ -240,6 +240,10 @@ h3 { font-size: 17px; letter-spacing: -.25px; }
 .empty p { margin-top: 4px; }
 #storage { gap: 7px; margin-top: 16px; font-size: 13px; }
 #storage .icon { width: 15px; height: 15px; }
+.transfer { display: flex; gap: 18px; justify-content: center; }
+.transfer button { font-size: 13px; color: var(--body); height: 38px; }
+.transfer button:hover { color: var(--mint); }
+#transfer-status { font-size: 13px; text-align: center; color: var(--mint); }
 #storage.error, .invalid { color: #ffb9ae; }
 #location-status { margin-top: 10px; }
 #light[aria-pressed="true"] { color: var(--mint); border-color: #8deedb75; }

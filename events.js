@@ -1,4 +1,4 @@
-import { duration, eventStamp, hexAt, wallTime } from './clock.js'
+import { countdown, duration, eventStamp, hexAt, wallTime } from './clock.js'
 import { eventEditor, localDateTime } from './editor.js'
 import { setupLight } from './light.js'
 
@@ -14,6 +14,23 @@ export function decodeEvents(json) {
     (event.end === null || isDate(event.end) && event.end > event.start)
   if (!Array.isArray(events) || !events.every(valid)) throw new Error('Invalid event data')
   return events.map(({ id, name, start, end }) => ({ id, name, start, end }))
+}
+
+// Import is additive. A repeat import skips identical entries and keeps
+// both versions if the same event has since been edited on either site.
+export function mergeEvents(existing, incoming) {
+  const result = [...existing]
+  const ids = new Set(existing.map(event => event.id))
+  const key = event => JSON.stringify([event.name, event.start, event.end])
+  const known = new Set(existing.map(key))
+  for (const event of incoming) {
+    if (known.has(key(event))) continue
+    const id = ids.has(event.id) ? crypto.randomUUID() : event.id
+    result.push({ ...event, id })
+    known.add(key(event))
+    ids.add(id)
+  }
+  return result
 }
 
 export function progressAt({ start, end }, now) {
@@ -94,17 +111,24 @@ function makeRow(event, edit, remove) {
   const bar = row.querySelector('progress')
   const summary = details.querySelector('.summary')
   const span = row.querySelector('.duration').textContent
+  let last, next
   function update(now) {
+    if (now >= last && now < next) return next
+    last = now
+    const start = countdown(now, event.start)
+    const end = event.end === null ? null : countdown(now, event.end)
+    next = Math.min(start.next, end?.next ?? Infinity)
     const active = event.end !== null && event.start <= now && now < event.end
     row.classList.toggle('past', now >= (event.end ?? event.start))
     row.classList.toggle('active', active)
-    toStart.textContent = duration(now, event.start)
-    toEnd.textContent = event.end === null ? '—' : duration(now, event.end)
+    toStart.textContent = start.text
+    toEnd.textContent = end?.text ?? '—'
     fraction.textContent = progressAt(event, now)
     bar.hidden = !active
     if (active) bar.value = (now - event.start) / (event.end - event.start)
     if (summary) summary.textContent = 'Until end ' + toEnd.textContent +
       ' · Duration ' + span + ' · ' + fraction.textContent
+    return next
   }
   return { row, details, update }
 }
@@ -117,6 +141,7 @@ export function setupEvents() {
   let temporary = false
   let editor
   let rows = []
+  let timer
   const light = setupLight(render)
 
   function storageError() {
@@ -149,6 +174,7 @@ export function setupEvents() {
   function finish() {
     editor = undefined
     byId('add').disabled = false
+    byId('import').disabled = false
     render()
   }
 
@@ -161,6 +187,7 @@ export function setupEvents() {
     table.hidden = false
     byId('empty').hidden = true
     byId('add').disabled = true
+    byId('import').disabled = true
     for (const action of list.querySelectorAll('.edit, .remove')) action.disabled = true
     if (row) {
       details.remove()
@@ -169,6 +196,35 @@ export function setupEvents() {
     editor.querySelector('#name').focus()
   }
   byId('add').onclick = () => edit(null)
+
+  byId('export').onclick = () => {
+    const file = new Blob([JSON.stringify(events, null, 2)], { type: 'application/json' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(file)
+    link.download = 'ipt-events.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+  }
+  const file = byId('event-file')
+  byId('import').onclick = () => file.click()
+  file.onchange = async () => {
+    const input = file.files[0]
+    if (!input) return
+    file.value = ''
+    const status = byId('transfer-status')
+    try {
+      const incoming = decodeEvents(await input.text())
+      const merged = mergeEvents(events, incoming)
+      const count = merged.length - events.length
+      if (count) {
+        events = merged
+        save()
+      }
+      status.textContent = count ? `Imported ${count} event${count === 1 ? '' : 's'}.` : 'No new events.'
+    } catch {
+      status.textContent = 'Could not read this file. Choose an IPT event export.'
+    }
+  }
 
   function remove(event) {
     byId('delete-text').textContent = `“${event.name}” will be removed from this browser.`
@@ -184,20 +240,29 @@ export function setupEvents() {
     // Never discard an unsaved row when a location or another tab updates.
     if (editor) return
     const sorted = [...events, ...light.rows].sort((a, b) => a.start - b.start)
+    byId('export').hidden = !events.length
     byId('empty').hidden = sorted.length > 0
     table.hidden = sorted.length === 0
     rows = sorted.map(event => makeRow(event, edit, remove))
     list.replaceChildren(...rows.flatMap(({ row, details }) => [row, details]))
+    schedule()
+  }
+
+  // One timer wakes at the earliest of all the independent boundaries.
+  // Recompute from the wall clock so late or background timers never drift.
+  function schedule() {
+    clearTimeout(timer)
+    if (document.hidden) return
     const now = Date.now()
-    for (const row of rows) row.update(now)
+    let next = Infinity
+    for (const row of rows) next = Math.min(next, row.update(now))
+    if (Number.isFinite(next)) timer = setTimeout(schedule, Math.max(1, next - Date.now()))
+    light.update(now)
   }
 
   window.addEventListener('storage', event => {
     if (!temporary && (event.key === storageKey || event.key === null)) load()
   })
+  document.addEventListener('visibilitychange', schedule)
   load()
-  return now => {
-    light.update(now)
-    for (const row of rows) row.update(now)
-  }
 }

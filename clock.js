@@ -31,21 +31,29 @@ export function hexAt(ms) {
 
 export function wallTime(hex, compact = false) {
   const prefix = compact ? '' : hex.slice(0, 4).replace(/^0+/, '') + '∷' + hex.slice(4, 8) + '∵'
-  return prefix + hex.slice(8, 12) + ':' + hex.slice(12, 16) + '•'
+  return prefix + hex.slice(8, 12) + ':' + hex.slice(12, 16)
 }
 
 export function eventStamp(ms) {
-  return wallTime(hexAt(ms), true).slice(0, -1)
+  return wallTime(hexAt(ms), true)
 }
 
 // Absolute positions between digits in the zero-padded 52-place register.
-const anchors = { '∷': 4, '∵': 8, ':': 12, '•': 16 }
+const anchors = { '∷': 4, '∵': 8, ':': 12, '·': 16 }
 const hexPlace = digits => 1n << BigInt(4 * digits)
+const nov = hexPlace(36)
+
+// First representable millisecond at or after the specified Planck count.
+function millisecondAt(ticks) {
+  const { unixEpoch, ticksPerMsNumerator: n, ticksPerMsDenominator: d } = calibration
+  const delta = (ticks - unixEpoch) * d
+  return Number((delta > 0n ? delta + n - 1n : delta) / n)
+}
 
 export function parseIpt(input, referenceMs) {
   const text = input.toUpperCase().replaceAll(/\s/g, '')
     .replace(new RegExp('IPT(V' + calibration.version + ')?$'), '')
-    .replaceAll(/[.·]/g, '•').replaceAll('::', '∷')
+    .replaceAll(/[.•⋅]/g, '·').replaceAll('::', '∷')
   let first
   let digits = ''
   for (const char of text) {
@@ -70,20 +78,42 @@ export function parseIpt(input, referenceMs) {
   const now = countAt(referenceMs)
   const periods = (now - base + (period - unit + 1n) / 2n) / period
   const target = base + periods * period
-  const { unixEpoch, ticksPerMsNumerator: n, ticksPerMsDenominator: d } = calibration
-  const delta = (target - unixEpoch) * d
-  // Round up to the first millisecond inside this interval, even before 1970.
-  const ms = Number((delta > 0n ? delta + n - 1n : delta) / n)
+  const ms = millisecondAt(target)
   if (!Number.isSafeInteger(ms) || ms < -62135596800000 || ms >= 253402300800000) return null
   return ms
 }
 
-// Subtract the displayed novs. Flooring the difference in milliseconds
-// instead can lose a nov when the two IPT boundaries round differently.
-export function duration(from, to) {
-  const delta = (countAt(to) >> 144n) - (countAt(from) >> 144n)
+// Recover the exact boundary for whole-nov IPT inputs saved at the first
+// millisecond inside a nov. Other instants retain their fractional offset.
+function eventCount(ms) {
+  const ticks = countAt(ms)
+  const boundary = ticks - ticks % nov
+  return countAt(ms - 1) < boundary ? boundary : ticks
+}
+
+function formatNovs(delta) {
   const novs = (delta < 0n ? -delta : delta).toString(16).toUpperCase().padStart(5, '0')
   return (delta < 0n ? '−' : '') + novs.slice(0, -4) + ':' + novs.slice(-4)
+}
+
+export function duration(from, to) {
+  return formatNovs((eventCount(to) - eventCount(from)) / nov)
+}
+
+export function nextNov(ms) {
+  return millisecondAt((countAt(ms) / nov + 1n) * nov)
+}
+
+// The last positive tick lasts until the event. Zero begins at that
+// instant, and negative values count complete novs elapsed since then.
+export function countdown(now, target) {
+  const anchor = eventCount(target)
+  const delta = anchor - countAt(now)
+  const remaining = delta > 0n ? (delta + nov - 1n) / nov : delta / nov
+  return {
+    text: formatNovs(remaining),
+    next: millisecondAt(anchor - (remaining - 1n) * nov),
+  }
 }
 
 // Decimal Earth time is for inputs only. Persist instants as Unix milliseconds.

@@ -13,13 +13,13 @@ The clock shows the count through novs, omitting the leading zero. Each mark nam
 | ∷ | doz | 10.72 million years |
 | ∵ | und | 163.63 years |
 | : | dec | 21 hours 53 minutes |
-| • | nov | 1.202 seconds |
+| · | nov | 1.202 seconds |
 
 For a short appointment, take two digits from each side of the colon. In `01:8C`, the day is `01` and the time slot is `8C`. One slot lasts about five minutes and eight seconds. This short reading repeats every 256 decs, about 233 Earth days.
 
-Switch between Argam numerals and A–F or open **Reading guide**. Copying the reading adds the calibration suffix, for example `9544:7000• IPTv1`.
+Switch between Argam numerals and A–F or open **Reading guide**. Copying gives plain hex with the internal place marks only, for example `505∷EAD2∵9544:7000` or `9544:7000` in compact mode.
 
-- **Display** controls the bright appointment digits, a compact dec-and-nov view, local Gregorian dates and the 36 places below the nov. Small screens start in compact mode. Your choices are saved in this browser.
+- **Display** offers a compact dec-and-nov view, the 36 places below the nov, optional human-scale highlighting and local Gregorian dates. Highlighting starts off. Small screens start in compact mode. Your choices are saved in this browser.
 - **Below the nov** blends numeral shapes according to the fraction of a frame spent on each digit. The renderer counts complete cycles and weights the remaining partial cycle. When the difference from equal weights falls below one part in 4,096, it reuses the average of all sixteen shapes. Each bar under a mark shifts it sixteen places to the right.
 - **Zen** leaves only the reading on screen. Tap anywhere or press Escape to return.
 
@@ -27,9 +27,11 @@ Switch between Argam numerals and A–F or open **Reading guide**. Copying the r
 
 Choose **Add event** to insert a row. Enter a start and optional end in IPT or local Gregorian time. Switch formats to check the conversion, including Gregorian seconds. Click an event name to see both dates, with editing controls in the expanded row on small screens. The table uses A–F for easy transcription. Durations use hexadecimal decs and novs, and progress is the hexadecimal fraction elapsed.
 
-A mark fixes the places of the digits around it. The editor picks the nearest matching interval relative to when the row opened, breaking ties toward the future, then uses the beginning of that interval. For example, around `9544:5B00`, both `44:70` and `:70` select `9544:7000`. Add more leading digits to disambiguate distant dates. The editor accepts ∷, ∵, : and •, a period for •, and optional IPT or IPTv1 suffixes. You can enter up to two digits after • within the millisecond resolution of saved dates.
+A mark fixes the places of the digits around it. The editor picks the nearest matching interval relative to when the row opened, breaking ties toward the future, then uses the beginning of that interval. For example, around `9544:5B00`, both `44:70` and `:70` select `9544:7000`. Add more leading digits to disambiguate distant dates. The editor accepts ∷, ∵, : and ·, a period for ·, and optional IPT or IPTv1 suffixes. You can enter up to two digits after · within the millisecond resolution of saved dates.
 
-Events are saved locally as Unix milliseconds. They stay on the same browser profile and origin, survive a calibration change, and disappear if you clear site data. There is no server-side event store.
+Each countdown ticks in novs relative to the exact event time. A countdown reaches zero when its event occurs. After that, it counts complete elapsed novs with a minus sign. Each end time has its own tick schedule, including dates entered in Gregorian seconds and the solar events below.
+
+Events are saved locally as Unix milliseconds. They stay on the same browser profile and origin, survive a calibration change, and disappear if you clear site data. Use **Export events** before changing browsers or domains, then **Import events** on the new site. Imports skip duplicate entries and preserve other events. There is no server-side event store.
 
 ### First and last light
 
