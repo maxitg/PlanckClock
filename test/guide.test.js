@@ -28,3 +28,31 @@ test('labels give the duration of the last digit in each group', () => {
   assert.equal((sept.seconds * 3.6e9).toFixed(1), '1.0')
   assert.equal((6.582119569e-16 / 13.6e12 / tri.seconds).toFixed(1), '3.2')
 })
+
+test('each digit has its own example and a place name read from right to left', () => {
+  const digits = Array.from({ length: 52 }, (_, index) => digitScale(index))
+  assert.equal(new Set(digits.map(d => d.description)).size, digits.length)
+  assert.equal(new Set(digits.map(d => d.amount)).size, digits.length)
+  assert.ok(digits.every(d => /^1 [a-z-]+$/.test(d.amount)))
+  assert.deepEqual(digits.slice(4, 20).reverse().map(d => d.amount), [
+    '1 oct', '1 mo-oct', '1 du-oct', '1 tri-oct',
+    '1 nov', '1 monov', '1 dunov', '1 trinov',
+    '1 dec', '1 modec', '1 dudec', '1 tridec',
+    '1 und', '1 mo-und', '1 du-und', '1 tri-und',
+  ])
+  assert.equal(digits[36].amount, '1 tritri')
+  assert.equal(digits[50].amount, '1 mo-unit')
+})
+
+test('short steps show light travel from the unrounded interval and long steps omit light-years', () => {
+  const und = digitScale(5)
+  assert.equal(und.duration, '41,889 years')
+  assert.equal(und.distance, '')
+  assert.equal(digitScale(8).distance, '')
+  assert.equal(digitScale(9).distance, '40,400 AU')
+  assert.equal(digitScale(15).distance, '360,000 km')
+  const mosept = digitScale(22)
+  assert.deepEqual([mosept.amount, mosept.duration, mosept.distance], ['1 mosept', '4.48 ns', '1.34 m'])
+  assert.equal(digitScale(23).distance, '8.39 cm')
+  assert.equal(digitScale(51).distance, '1.62 × 10⁻³⁵ m')
+})

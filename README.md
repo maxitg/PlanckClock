@@ -15,11 +15,15 @@ The clock omits the leading zero and trailing dot; each separator precedes the n
 | : | dec | 21 hours 53 minutes |
 | · | nov | 1.202 seconds |
 
-For a short appointment, take two digits from each side of the colon. In `01:8C`, the day is `01` and the time slot is `8C`. One slot lasts about five minutes and eight seconds. This short reading repeats every 256 decs, about 233 Earth days.
+Within each group, the prefixes *mo-*, *du-* and *tri-* move one, two and three digits to the left. Read leftward from the colon to get *dec*, *modec*, *dudec* and *tridec*. Keep the hyphen before a vowel, as in *du-und* and *mo-oct*.
+
+For a short appointment, take two digits from each side of the colon. In `01:8C`, the day is `01` and the time slot is `8C`. One slot lasts a dunov, about five minutes and eight seconds. This short reading repeats every dudec, about 233 Earth days.
 
 Open **Reading guide** to expand the live clock and replace the events board with the guide. Each group shows how long its rightmost digit takes to advance. Select any digit or use the left and right arrows to move one place at a time. **Back to events** or Escape restores the previous view, including an unfinished edit. If **Below the nov** is off, the guide shows a still blend of the fast digits.
 
-The comparisons describe physical scales. A sept is about one cycle of a 3.6 GHz processor. At the [Large Hadron Collider’s 13.6 TeV collision energy](https://home.cern/science/accelerators/large-hadron-collider), the characteristic time [ℏ](https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf#page=45)/E is about 3.2 tris. This is a way to express the energy as a time scale. It does not measure the duration or spacing of collisions.
+For intervals under a year, the guide also gives the distance light travels in a vacuum during one tick, following the [natural units convention *c* = 1](https://math.ucr.edu/home/baez/physics/Relativity/SpeedOfLight/fast_light.html). For example, `1 mosept ≈ 4.48 ns ≈ 1.34 m`. Both conversions use the unrounded clock interval. For longer ticks, light-years would repeat the value in years. A du-und, for example, lasts about as long as [one cycle of Earth’s axial tilt](https://science.nasa.gov/science-research/earth-science/milankovitch-orbital-cycles-and-their-role-in-earths-climate/).
+
+The comparisons describe physical scales. A sept is about one cycle of a 3.6 GHz processor. At the [Large Hadron Collider’s 13.6 TeV collision energy](https://home.cern/science/accelerators/large-hadron-collider), the characteristic time [ℏ](https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf#page=45)/E is about 3.2 tris. This expresses an energy as a time scale. It does not measure the duration or spacing of collisions. A photon’s full wave period is *h/E*, or 2π times that characteristic time.
 
 Switch between Argam numerals and A–F. Copying gives plain hex with the internal place marks only, for example `505∷EAD2∵9544:7000` or `9544:7000` in compact mode.
 

@@ -543,6 +543,7 @@ body:not(.guiding) .place-guide { display: none; }
   border-radius: 14px;
 }
 #scale strong { color: var(--mint); font-size: 16px; }
+#step span { display: inline-block; }
 #scale p { margin-top: 4px; color: #dae5ea; font-size: 14px; text-wrap: balance; }
 #slower svg { transform: rotate(90deg); }
 #faster svg { transform: rotate(-90deg); }
@@ -552,7 +553,10 @@ body:not(.guiding) .place-guide { display: none; }
   #scale { min-height: 96px; }
 }
 @media (max-width: 420px) {
-  #scale { min-height: 114px; }
+  #scale { min-height: 118px; }
+}
+@media (max-width: 374px) {
+  #scale { min-height: 138px; }
 }
 
 @media (max-width: 1180px) {
