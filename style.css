@@ -287,6 +287,8 @@ h3 { font-size: 17px; letter-spacing: -.25px; }
 button:disabled { opacity: .55; cursor: default; }
 table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; white-space: nowrap; }
 th, td { padding: 0 8px; }
+/* All event times and intervals have four digits after the colon. */
+th:not(:first-child), .event td:not(:first-child) { text-align: right; }
 th:first-child, td:first-child { padding-left: 17px; }
 th:last-child, td:last-child { padding-right: 13px; }
 th {
@@ -344,7 +346,7 @@ td {
 .bar {
   width: 52px;
   height: 3px;
-  margin-top: 2px;
+  margin: 2px 0 0 auto;
   background: #33434c;
   overflow: hidden;
   contain: strict;
@@ -355,7 +357,6 @@ td {
   background: var(--mint);
   transform-origin: left center;
 }
-.row-tools { text-align: right; }
 .row-tools .square, .detail-tools .square { width: 33px; height: 38px; }
 .row-tools .icon, .detail-tools .icon { width: 16px; }
 .solar .row-tools .icon { color: var(--mint); margin-right: 9px; }
@@ -367,6 +368,8 @@ td {
   color: #c1d6e4;
   line-height: 1.7;
 }
+.details p { display: grid; grid-template-columns: 5ch 1fr; column-gap: 1ch; }
+.details time { display: inline-block; }
 .summary, .detail-tools { display: none; }
 .editing td { padding: 15px 17px; white-space: normal; font-family: Manrope, sans-serif; }
 #event-form {
@@ -456,7 +459,7 @@ input:focus { outline-offset: 1px; }
   #event-form { grid-template-columns: 1fr 1fr 1fr; }
   #event-form .switch { justify-self: start; }
   #event-form .actions { grid-column: 3; justify-content: end; }
-  .gregorian .event small { white-space: normal; max-width: 110px; }
+  .gregorian .event small { white-space: normal; max-width: 110px; margin-left: auto; }
   .event-name span { max-width: 13vw; }
   th, td { padding-inline: 5px; }
   td { font-size: 13px; }
@@ -534,6 +537,7 @@ input:focus { outline-offset: 1px; }
   #display .icon, .event-tools .icon { display: none; }
   .earth, #storage { font-size: 12px; }
   .event-name span { max-width: 22vw; }
+  .details td { font-size: 12px; }
   .event td { font-size: 11px; }
   th { font-size: 10px; }
   #event-form input { width: 100%; }

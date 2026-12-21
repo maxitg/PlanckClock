@@ -66,7 +66,16 @@ function addDetails(event, row, durationText) {
   for (const [label, ms] of [['Start', event.start], ['End', event.end]]) {
     if (ms === null) continue
     const p = document.createElement('p')
-    p.append(label + '  ', iptText(wallTime(hexAt(ms))), ' IPT · ' + localDateTime.format(ms))
+    const dates = document.createElement('span')
+    const local = document.createElement('time')
+    local.dateTime = new Date(ms).toISOString()
+    local.textContent = localDateTime.formatToParts(ms).map(({ type, value }) => {
+      if (type === 'day') return value.padStart(2, '0')
+      if (type === 'year') return value.padStart(4, '0')
+      return value
+    }).join('')
+    dates.append(iptText(wallTime(hexAt(ms))), ' IPT · ', local)
+    p.append(label + ' ', dates)
     cell.append(p)
   }
   let summary = null
