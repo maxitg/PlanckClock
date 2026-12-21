@@ -1,12 +1,12 @@
-# [Planck Clock](https://maxitg.github.io/PlanckClock/)
+# [Interplanetary Time (IPT)](https://maxitg.github.io/PlanckClock/)
 
-A hexadecimal clock and personal calendar counting Planck intervals since the Big Bang.
+Interplanetary Time, formerly Planck Clock, counts Planck intervals since the Big Bang in hexadecimal.
 
-[![Planck Clock showing sixteen Argam numerals above a mountain skyline](READMEImages/clock.webp)](https://maxitg.github.io/PlanckClock/)
+[![Interplanetary Time above a mountain skyline with an example event board](READMEImages/clock.webp)](https://maxitg.github.io/PlanckClock/)
 
 ## Reading the clock
 
-The large display shows the first 16 of 52 hexadecimal digits. Read each mark as the name of the place immediately before it.
+The clock shows the count through novs, omitting the leading zero. Each mark names the place just before it.
 
 | Mark | Place | One step |
 | --- | --- | --- |
@@ -17,9 +17,25 @@ The large display shows the first 16 of 52 hexadecimal digits. Read each mark as
 
 For a short appointment, take two digits from each side of the colon. In `01:8C`, the day is `01` and the time slot is `8C`. One slot lasts about five minutes and eight seconds. This short reading repeats every 256 decs, about 233 Earth days.
 
-Switch between Argam and A–F or open **Reading guide** to learn the numerals. **Full count** captures one instant, including the 36 digits beyond the nov. Each bar under a mark shifts it 16 digits to the right. Copying the full count gives plain hexadecimal with all leading zeros.
+Switch between Argam numerals and A–F or open **Reading guide**. Copying the reading adds the calibration suffix, for example `9544:7000• IPTv1`.
 
-**My events** accepts a local start and optional end. Select a saved Planck timestamp to see all 52 digits. Events are stored as Unix milliseconds in the browser's local storage. They stay on the same browser profile and origin, survive a calibration change, and disappear if you clear site data. There is no server-side event store.
+- **Display** controls the bright appointment digits, a compact dec-and-nov view, local Gregorian dates and the 36 places below the nov. Small screens start in compact mode. Your choices are saved in this browser.
+- **Below the nov** blends numeral shapes according to the fraction of a frame spent on each digit. The renderer counts complete cycles and weights the remaining partial cycle. When the difference from equal weights falls below one part in 4,096, it reuses the average of all sixteen shapes. Each bar under a mark shifts it sixteen places to the right.
+- **Zen** leaves only the reading on screen. Tap anywhere or press Escape to return.
+
+## Events
+
+Choose **Add event** to insert a row. Enter a start and optional end in IPT or local Gregorian time. Switch formats to check the conversion, including Gregorian seconds. Click an event name to see both dates, with editing controls in the expanded row on small screens. The table uses A–F for easy transcription. Durations use hexadecimal decs and novs, and progress is the hexadecimal fraction elapsed.
+
+A mark fixes the places of the digits around it. The editor picks the nearest matching interval relative to when the row opened, breaking ties toward the future, then uses the beginning of that interval. For example, around `9544:5B00`, both `44:70` and `:70` select `9544:7000`. Add more leading digits to disambiguate distant dates. The editor accepts ∷, ∵, : and •, a period for •, and optional IPT or IPTv1 suffixes. You can enter up to two digits after • within the millisecond resolution of saved dates.
+
+Events are saved locally as Unix milliseconds. They stay on the same browser profile and origin, survive a calibration change, and disappear if you clear site data. There is no server-side event store.
+
+### First and last light
+
+Choose **Civil light** and allow location access to follow the next civil dawn and dusk as you move. Choose it again to stop. Only the opt-in preference is saved. The site uses your coordinates locally without storing or transmitting them. A new visit resumes automatically only if the browser reports that permission is already granted.
+
+The clock uses the [US Naval Observatory definition](https://aa.usno.navy.mil/faq/RST_defs) of civil twilight. It searches up to 370 days ahead for each crossing of −6° solar altitude independently, including during polar day and night. These are ideal-horizon estimates. Terrain and weather can change how much light you see.
 
 ## Clock calibration v1
 
@@ -31,7 +47,7 @@ rate  = 1.85488921611077614362073522501613984835872810662879 × 10^40
 count = floor(epoch + milliseconds × rate)
 ```
 
-[The implementation](clock.js) uses a rational rate and native BigInt arithmetic, rounding down only once. The browser supplies the time. The extra digits specify a reproducible convention, with no claim to physical precision beyond the input clock or the underlying measurements.
+[The implementation](clock.js) uses a rational rate and native BigInt arithmetic, rounding down only once. The browser supplies Unix time. The optional fast digits use consecutive animation timestamps at microsecond resolution when available. The extra digits specify a reproducible convention, with no claim to physical precision beyond the input clock or the underlying measurements.
 
 ### December 2026 review
 
@@ -44,4 +60,4 @@ Neither uncertainty improved by a factor of ten in this comparison. Keep v1 unti
 
 Serve the repository root over HTTP, for example with `python3 -m http.server 8000`, then open [localhost:8000](http://localhost:8000/). Run `node --test` with Node.js 22 or later. No package installation or build step is needed.
 
-GitHub Pages serves the root of `master`. All assets use relative paths. The site uses [Michael De Vlieger’s Hexadecimal Argam](https://www.vincico.com/arqam/arqamexample20090611.pdf) as drawn for *Sixteen digits on the Planck clock*, [Manrope](assets/manrope-OFL.txt) under the SIL Open Font License, and a generated night landscape.
+GitHub Pages serves the root of `master`. All assets use relative paths. The [Astronomy Engine module](vendor/README.md) loads on demand for civil light. The site uses [Michael De Vlieger’s Hexadecimal Argam](https://www.vincico.com/arqam/arqamexample20090611.pdf) as drawn for *Sixteen digits on the Planck clock*, [Manrope](assets/manrope-OFL.txt) under the SIL Open Font License, and a generated night landscape.

@@ -13,8 +13,8 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#05090f">
-  <meta name="description" content="Watch the time since the Big Bang tick by in hexadecimal Planck intervals. Read Argam numerals, capture all 52 digits, and keep a personal calendar.">
-  <title>Planck Clock</title>
+  <meta name="description" content="Watch the time since the Big Bang tick by in hexadecimal Planck intervals. Read Argam numerals, schedule events in IPT, and keep a personal calendar.">
+  <title>Interplanetary Time (IPT)</title>
   <link rel="icon" href="./assets/clock.svg">
   <link rel="preload" href="./assets/manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
@@ -26,9 +26,10 @@
     <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
     <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/></symbol>
-    <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><path d="M2 17h20M5 21h14M3 12h2m14 0h2M12 3v2M5 5l2 2m10 0 2-2M7 17a5 5 0 0 1 10 0"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
-    <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5q0-2-2-2H5q-2 0-2 2v8q0 2 2 2"/></symbol>
     <symbol id="edit" viewBox="0 0 24 24"><path d="m16 4 4 4M4 16 17 3q1.5-1.5 3.5.5T21 7L8 20l-5 1z"/></symbol>
     <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 13q0 2 2 2h8q2 0 2-2l1-13m-9 4v7m4-7v7"/></symbol>
@@ -40,7 +41,7 @@
       <header>
         <div class="brand">
           <img src="./assets/clock.svg" alt="" width="38" height="38">
-          <h1>Planck Clock</h1>
+          <h1>Interplanetary Time</h1>
           <button class="version" id="version" title="About this calibration" aria-haspopup="dialog">v1</button>
         </div>
         <nav aria-label="Learn more">
@@ -57,7 +58,8 @@
         <h2 class="eyebrow"><span class="light"></span>Time since the Big Bang</h2>
         <div class="reading" id="clock" role="timer" aria-live="off"></div>
         <noscript>Enable JavaScript to run the Planck clock.</noscript>
-        <div class="earth">
+        <div id="fractions" aria-hidden="true" hidden></div>
+        <div class="earth" hidden>
           <svg class="icon"><use href="#globe"/></svg>
           <time id="earth-date"></time>
           <span class="dot"></span>
@@ -68,11 +70,11 @@
             <button data-mode="argam" aria-pressed="true">Argam</button>
             <button data-mode="hex" aria-pressed="false">A–F</button>
           </div>
-          <button class="glass" id="full" aria-haspopup="dialog">
-            <svg class="icon"><use href="#layers"/></svg>Full count
+          <button class="glass" id="display" aria-haspopup="dialog">
+            <svg class="icon"><use href="#sliders"/></svg>Display
           </button>
-          <button class="glass square" id="copy-reading" aria-label="Copy clock reading" title="Copy clock reading"><svg class="icon"><use href="#copy"/></svg></button>
-          <button class="glass square" id="focus-clock" aria-label="Expand clock" title="Expand clock"><svg class="icon"><use href="#expand"/></svg></button>
+          <button class="glass square" id="copy-reading" aria-label="Copy IPT reading" title="Copy IPT reading"><svg class="icon"><use href="#copy"/></svg></button>
+          <button class="glass" id="focus-clock" title="Zen mode · Tap or press Escape to exit" aria-label="Zen mode"><svg class="icon"><use href="#expand"/></svg><span>Zen</span></button>
         </div>
         <div class="feedback" role="status" id="copied"></div>
       </div>
@@ -80,26 +82,40 @@
 
     <section class="events" aria-labelledby="events-title">
       <div class="section-heading">
-        <h2 id="events-title">My events</h2>
-        <button class="primary" id="add" aria-haspopup="dialog"><svg class="icon"><use href="#plus"/></svg>Add event</button>
-      </div>
-      <div class="empty" id="empty">
-        <svg class="calendar" viewBox="0 0 98 68" fill="none" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <g stroke-width="2" transform="translate(30 15)">
-            <rect x="0" y="4" width="38" height="36" rx="6" fill="#102428"/>
-            <path d="M1 15h36M10 0v8M28 0v8"/>
-            <path d="M19 20q.4 7 7 7-6.6.5-7 7-.4-6.5-7-7 6.6-.5 7-7" fill="currentColor" stroke-width="1"/>
-          </g>
-          <path d="M30 34C1 54 22 61 63 40 91 26 88 15 68 20" stroke-width="1.3" opacity=".65"/>
-          <path d="M19 17v8m-4-4h8m53 24v6m-3-3h6" stroke-width="1.6"/>
-          <g fill="currentColor"><circle cx="60" cy="9" r="1"/><circle cx="10" cy="40" r=".6"/><circle cx="88" cy="35" r=".6"/><circle cx="24" cy="59" r=".6"/></g>
-        </svg>
-        <div>
-          <h3>No events yet</h3>
-          <p>Add an event to see its date and time on the Planck clock.</p>
+        <h2 id="events-title">Events</h2>
+        <div class="event-tools">
+          <button class="glass" id="light" aria-haspopup="dialog"><svg class="icon"><use href="#sun"/></svg>Civil light</button>
+          <button class="primary" id="add"><svg class="icon"><use href="#plus"/></svg>Add event</button>
         </div>
       </div>
-      <ul id="event-list"></ul>
+      <p id="location-status" role="status" hidden></p>
+      <div class="board">
+        <table aria-label="Events in Interplanetary Time" hidden>
+          <thead>
+            <tr>
+              <th>Event</th><th>Start</th><th>Until start</th>
+              <th>End</th><th>Until end</th><th>Duration</th><th>Progress</th><th aria-label="Actions"></th>
+            </tr>
+          </thead>
+          <tbody id="event-list"></tbody>
+        </table>
+        <div class="empty" id="empty">
+          <svg class="calendar" viewBox="0 0 98 68" fill="none" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <g stroke-width="2" transform="translate(30 15)">
+              <rect x="0" y="4" width="38" height="36" rx="6" fill="#102428"/>
+              <path d="M1 15h36M10 0v8M28 0v8"/>
+              <path d="M19 20q.4 7 7 7-6.6.5-7 7-.4-6.5-7-7 6.6-.5 7-7" fill="currentColor" stroke-width="1"/>
+            </g>
+            <path d="M30 34C1 54 22 61 63 40 91 26 88 15 68 20" stroke-width="1.3" opacity=".65"/>
+            <path d="M19 17v8m-4-4h8m53 24v6m-3-3h6" stroke-width="1.6"/>
+            <g fill="currentColor"><circle cx="60" cy="9" r="1"/><circle cx="10" cy="40" r=".6"/><circle cx="88" cy="35" r=".6"/><circle cx="24" cy="59" r=".6"/></g>
+          </svg>
+          <div>
+            <h3>No events yet</h3>
+            <p>Add a date in IPT or local time, or follow first and last light.</p>
+          </div>
+        </div>
+      </div>
       <p id="storage" role="status"><svg class="icon"><use href="#lock"/></svg>Events are saved only in this browser.</p>
     </section>
   </main>
@@ -109,11 +125,11 @@
       <h2 id="guide-title">Reading guide</h2>
       <button class="close square" aria-label="Close"><svg class="icon"><use href="#x"/></svg></button>
     </div>
-    <p>The clock counts Planck intervals since the Big Bang. Each place is worth sixteen times the one to its right.</p>
+    <p>Interplanetary Time (IPT) is the new name for the Planck Clock. It counts Planck intervals since the Big Bang. Each place is worth sixteen times the one to its right.</p>
     <h3>Six digits after nine</h3>
     <div id="key"></div>
     <p>Switch between Michael De Vlieger’s <a href="https://www.vincico.com/arqam/arqamexample20090611.pdf">Argam numerals</a> and A–F for ordinary hexadecimal.</p>
-    <h3>Four groups of four</h3>
+    <h3>Four place marks</h3>
     <p>Each mark tells you how often the digit before it ticks.</p>
     <dl class="places">
       <dt><b>∷</b> doz</dt><dd>10.72 million years</dd>
@@ -122,7 +138,14 @@
       <dt><b>•</b> nov</dt><dd>1.202 seconds</dd>
     </dl>
     <p>Try the two digits on either side of the colon. In <strong>01:8C</strong>, 01 gives the day and 8C picks a slot about five minutes long.</p>
-    <p>Full count adds 36 more digits. Each line below a mark shifts it sixteen places to the right. The last digit counts single Planck intervals.</p>
+    <h3>Entering events</h3>
+    <p>Use 0–9 and A–F. Include a place mark, such as <strong>44:70</strong>, <strong>:70</strong> or <strong>DE•3</strong>. A period works for •. You can add IPT or IPTv1.</p>
+    <p>The clock finds the interval nearest to when you opened the row and uses its start. Check the preview before saving. Include more digits on the left to pick a different occurrence.</p>
+    <p>Durations and countdowns show hexadecimal decs and novs. A minus sign means the time has passed. Progress shows the fraction elapsed in hexadecimal, so .800 means halfway.</p>
+    <h3>Display options</h3>
+    <p>Compact shows just decs and novs. Gregorian time adds local dates. Below the nov, the clock blends each numeral by how long it appeared during a frame. Each line below a mark shifts it sixteen places to the right.</p>
+    <p>Tap an event name for its full date and time. Turn on Civil light for the next dawn and dusk at your location. Tap it again to stop.</p>
+    <p>Zen hides all controls. Tap anywhere or press Escape to leave.</p>
     <button class="text-link" id="about-button">Why does the clock have a version?</button>
   </dialog>
 
@@ -140,38 +163,29 @@
     <p>When either uncertainty shrinks tenfold, the next version can adjust one digit, keeping the others unless a carry or borrow is needed. Your saved events keep their Earth dates.</p>
   </dialog>
 
-  <dialog id="snapshot" aria-labelledby="snapshot-title">
+  <dialog id="settings" aria-labelledby="settings-title">
     <div class="section-heading">
-      <h2 id="snapshot-title">Full count <span class="version-text"></span></h2>
+      <h2 id="settings-title">Display</h2>
       <button class="close square" aria-label="Close"><svg class="icon"><use href="#x"/></svg></button>
     </div>
-    <p id="sample-event"></p>
-    <p>52 hexadecimal digits at <time id="sample-time"></time></p>
-    <div id="sample" class="reading" role="img"></div>
-    <code id="raw"></code>
-    <div class="actions">
-      <button id="resample" class="glass">Refresh</button>
-      <button class="primary" id="copy-full"><svg class="icon"><use href="#copy"/></svg>Copy 52 digits</button>
-    </div>
-    <div class="feedback" role="status" id="full-copied"></div>
+    <label><span>Compact clock<small>Show only decs and novs.</small></span><input type="checkbox" id="compact"></label>
+    <label><span>Highlight appointments<small>Brighten the two digits on each side of the colon.</small></span><input type="checkbox" id="accent"></label>
+    <label><span>Gregorian time<small>Show local dates on the clock and in the table.</small></span><input type="checkbox" id="gregorian"></label>
+    <label><span>Below the nov<small>Blend the 36 faster digits over each screen refresh.</small></span><input type="checkbox" id="fine"></label>
+    <div class="actions"><button class="primary close">Done</button></div>
   </dialog>
 
-  <dialog id="editor" aria-labelledby="editor-title">
+  <dialog id="light-prompt" aria-labelledby="light-title">
     <div class="section-heading">
-      <h2 id="editor-title">Add event</h2>
+      <h2 id="light-title">First and last light</h2>
       <button class="close square" aria-label="Close"><svg class="icon"><use href="#x"/></svg></button>
     </div>
-    <form id="event-form">
-      <label>Event name<input id="name" required maxlength="100" placeholder="e.g. First day of spring" autocomplete="off"></label>
-      <label>Start<input id="start" type="datetime-local" required min="0001-01-01T00:00" max="9999-12-31T23:59"></label>
-      <button type="button" id="toggle-end" class="text-link" aria-controls="end-field" aria-expanded="false">Add end time</button>
-      <label id="end-field" hidden>End<input id="end" type="datetime-local" required disabled min="0001-01-01T00:00" max="9999-12-31T23:59"></label>
-      <p id="timezone"></p>
-      <div class="actions">
-        <button type="button" class="close glass">Cancel</button>
-        <button class="primary" type="submit">Save event</button>
-      </div>
-    </form>
+    <p>Follow the next civil dawn and dusk where you are. Both occur when the center of the Sun is 6° below the horizon. Near the poles, the next crossing may be months away.</p>
+    <p>Your browser will ask for location access. This page calculates times on your device and updates them as you move. It remembers your choice without saving coordinates.</p>
+    <div class="actions">
+      <button class="close glass">Cancel</button>
+      <button id="enable-light" class="primary">Use my location</button>
+    </div>
   </dialog>
 
   <dialog id="confirm" aria-labelledby="delete-title">
@@ -184,17 +198,36 @@
   </dialog>
 
   <template id="item">
-    <li>
-      <div class="event-title">
-        <h3></h3>
-        <div>
-          <button class="edit square" aria-label="Edit event" title="Edit event"><svg class="icon"><use href="#edit"/></svg></button>
-          <button class="remove square" aria-label="Delete event" title="Delete event"><svg class="icon"><use href="#trash"/></svg></button>
-        </div>
-      </div>
-      <div class="event-dates"></div>
-      <div class="relative"></div>
-    </li>
+    <tr class="event">
+      <td><button class="event-name" aria-expanded="false"><svg class="icon"><use href="#down"/></svg><span></span></button></td>
+      <td class="start"></td><td class="to-start"></td>
+      <td class="end"></td><td class="to-end"></td><td class="duration"></td>
+      <td class="progress"><span></span><progress max="1"></progress></td>
+      <td class="row-tools">
+        <button class="edit square" aria-label="Edit event" title="Edit event"><svg class="icon"><use href="#edit"/></svg></button>
+        <button class="remove square" aria-label="Delete event" title="Delete event"><svg class="icon"><use href="#trash"/></svg></button>
+      </td>
+    </tr>
+  </template>
+  <template id="editor">
+    <tr class="editing">
+      <td colspan="8">
+        <form id="event-form">
+          <label>Event name<input id="name" required maxlength="100" autocomplete="off" placeholder="Event name"></label>
+          <label>Start<input id="start" required autocomplete="off"></label>
+          <label>End (optional)<input id="end" autocomplete="off"></label>
+          <div class="switch" role="group" aria-label="Input format">
+            <button type="button" data-input="ipt">IPT</button>
+            <button type="button" data-input="local">Gregorian</button>
+          </div>
+          <div class="actions">
+            <button type="button" class="cancel glass">Cancel</button>
+            <button type="submit" class="primary">Save</button>
+          </div>
+          <output id="preview"></output>
+        </form>
+      </td>
+    </tr>
   </template>
 </body>
 </html>

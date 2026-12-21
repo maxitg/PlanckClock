@@ -37,13 +37,13 @@ const dots = [
   [[0, 0]],
 ]
 
-function mark(group) {
+function mark(group, x = 154) {
   if (group === 12) return ''
   const pattern = dots[group % 4]
   const circles = pattern.map(([x, y]) =>
     `<circle cx="${x}" cy="${y}" r="${pattern.length === 1 ? 4 : 3.1}"/>`)
   const bars = ['M-10 14H10', 'M-10 19H10'].slice(0, Math.floor(group / 4))
-  return `<g class="mark" transform="translate(154 20)">${circles.join('')}
+  return `<g class="mark" transform="translate(${x} 20)">${circles.join('')}
     <path d="${bars.join(' ')}" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></g>`
 }
 
@@ -55,31 +55,109 @@ export function numeralKey() {
   }).join('')
 }
 
-// Build a stable layout once. A tick usually changes just the last path.
-export function makeDisplay(container, { full = false } = {}) {
-  const groups = full ? places : places.slice(0, 4)
-  container.innerHTML = groups.map((name, index) => `
-    <div class="group" aria-hidden="true">
+function glyph(digit, mode) {
+  return mode === 'hex' ? letters[digit] ?? argam[digit] : argam[digit]
+}
+
+export function makeDisplay(container) {
+  // Crop the padding cell from the left edge, never a significant digit.
+  container.innerHTML = places.slice(0, 4).map((name, index) => {
+    return `<div class="group" aria-hidden="true">
       <svg viewBox="0 0 176 40">
         ${[0, 32, 68, 100].map(x => `<path class="numeral" transform="translate(${x})"/>`).join('')}
         ${mark(index)}
       </svg>
       <span>${name}</span>
-    </div>`).join('')
+    </div>`
+  }).join('')
   const paths = [...container.querySelectorAll('.numeral')]
   let previous = ''
   let previousMode
-  return (hex, mode) => {
-    const visible = hex.slice(0, paths.length)
-    if (visible === previous && previousMode === mode) return
-    paths.forEach((path, index) => {
-      const digit = visible[index]
-      if (digit === previous[index] && previousMode === mode) return
-      const glyph = mode === 'hex' ? letters[digit] ?? argam[digit] : argam[digit]
-      path.setAttribute('d', glyph)
-    })
-    container.setAttribute('aria-label', full ? hex : wallTime(hex))
-    previous = visible
-    previousMode = mode
+  return (hex, mode, compact) => {
+    const visible = hex.slice(0, 16)
+    if (visible[0] !== previous[0]) {
+      const padded = visible[0] === '0'
+      container.classList.toggle('padded', padded)
+      paths[0].ownerSVGElement.setAttribute('viewBox', padded ? '32 0 144 40' : '0 0 176 40')
+      paths[0].style.display = padded ? 'none' : ''
+    }
+    if (visible !== previous || previousMode !== mode) {
+      paths.forEach((path, index) => {
+        const digit = visible[index]
+        if (digit === previous[index] && previousMode === mode) return
+        path.setAttribute('d', glyph(digit, mode))
+      })
+      previous = visible
+      previousMode = mode
+    }
+    const label = wallTime(hex, compact)
+    if (label !== container.getAttribute('aria-label')) container.setAttribute('aria-label', label)
+  }
+}
+
+const even = Array(16).fill(1 / 16)
+
+// Fraction of [from, to) spent showing each glyph. A whole cycle adds
+// exactly one step per glyph. Only the two partial cycles need inspection.
+export function exposure(from, to, step) {
+  const span = to - from
+  if (span <= 0n) throw new RangeError('Expected a positive exposure')
+  const period = 16n * step
+  const base = (span / period) * step
+  const left = from % period
+  const right = left + span % period
+  function overlap(x) {
+    const lo = left > x ? left : x
+    const hi = right < x + step ? right : x + step
+    return hi > lo ? hi - lo : 0n
+  }
+  return even.map((_, digit) => {
+    const x = BigInt(digit) * step
+    return Number(base + overlap(x) + overlap(x + period)) / Number(span)
+  })
+}
+
+export function makeFractions(container) {
+  container.innerHTML = places.slice(4).map((_, index) => `
+    <div class="fraction">
+      <canvas width="260" height="80"></canvas>
+      <svg viewBox="0 0 46 40">${mark(index + 4, 24)}</svg>
+    </div>`).join('')
+  const contexts = [...container.querySelectorAll('canvas')].map(canvas => {
+    const ctx = canvas.getContext('2d')
+    ctx.scale(2, 2)
+    ctx.lineJoin = ctx.lineCap = 'round'
+    ctx.strokeStyle = '#e0f8ff'
+    ctx.lineWidth = 3.8
+    ctx.globalCompositeOperation = 'lighter'
+    return ctx
+  })
+  const steps = Array.from({ length: 36 }, (_, i) => 16n ** BigInt(35 - i))
+  const previous = []
+  let paths, previousMode
+  return (from, to, mode) => {
+    if (to <= from) return
+    if (mode !== previousMode) {
+      previousMode = mode
+      previous.length = 0
+      paths = [...'0123456789ABCDEF'].map(d => new Path2D(glyph(d, mode)))
+    }
+    for (const [i, step] of steps.entries()) {
+      // A partial cycle contributes less than 1/4096 of the exposure here,
+      // far below one 8-bit alpha level. Reuse the blended glyph.
+      const weights = to - from > step * 4096n ? even : exposure(from, to, step)
+      if (previous[i] === weights) continue
+      previous[i] = weights
+      const ctx = contexts[Math.floor(i / 4)]
+      ctx.save()
+      ctx.translate([0, 32, 68, 100][i % 4], 0)
+      ctx.clearRect(0, 0, 30, 40)
+      weights.forEach((weight, digit) => {
+        if (!weight) return
+        ctx.globalAlpha = weight
+        ctx.stroke(paths[digit])
+      })
+      ctx.restore()
+    }
   }
 }
