@@ -146,7 +146,10 @@ nav button:hover, .github:hover { color: var(--mint); }
 #clock.padded { --doz-width: 144fr; }
 #clock.padded .group:first-child span { width: 68.06%; }
 .compact #clock { grid-template-columns: repeat(2, 1fr); width: min(90%, 720px); }
-.compact #clock .group:nth-child(-n+2) { display: none; }
+.compact #clock .group:nth-child(-n+2),
+.compact #clock .group:last-child .mark { display: none; }
+.compact #clock .group span { width: calc(100% * 130 / 154); }
+.compact #clock .group:last-child span { margin-left: auto; }
 .accent #clock .numeral { stroke: #a8b9c9; stroke-width: 3.05; }
 .accent #clock .group:nth-child(3) .numeral:nth-child(n+3),
 .accent #clock .group:nth-child(4) .numeral:nth-child(-n+2) {
@@ -246,6 +249,7 @@ h3 { font-size: 17px; letter-spacing: -.25px; }
 #transfer-status { font-size: 13px; text-align: center; color: var(--mint); }
 #storage.error, .invalid { color: #ffb9ae; }
 #location-status { margin-top: 10px; }
+#retry-light { color: var(--mint); padding: 6px; }
 #light[aria-pressed="true"] { color: var(--mint); border-color: #8deedb75; }
 button:disabled { opacity: .55; cursor: default; }
 table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }

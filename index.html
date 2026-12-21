@@ -88,7 +88,10 @@
           <button class="primary" id="add"><svg class="icon"><use href="#plus"/></svg>Add event</button>
         </div>
       </div>
-      <p id="location-status" role="status" hidden></p>
+      <p id="location-status" role="status" hidden>
+        <span></span>
+        <button id="retry-light" hidden>Retry</button>
+      </p>
       <div class="board">
         <table aria-label="Events in Interplanetary Time" hidden>
           <thead>
@@ -187,7 +190,7 @@
       <button class="close square" aria-label="Close"><svg class="icon"><use href="#x"/></svg></button>
     </div>
     <p>Follow the next civil dawn and dusk where you are. Both occur when the center of the Sun is 6° below the horizon. Near the poles, the next crossing may be months away.</p>
-    <p>Your browser will ask for location access. This page calculates times on your device and updates them as you move. It remembers your choice without saving coordinates.</p>
+    <p>This browser will remember your choice. On each visit, the clock uses your current location to calculate times on your device. Your browser may ask for location access again. The clock never saves your coordinates.</p>
     <div class="actions">
       <button class="close glass">Cancel</button>
       <button id="enable-light" class="primary">Use my location</button>

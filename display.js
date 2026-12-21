@@ -71,10 +71,19 @@ export function makeDisplay(container) {
     </div>`
   }).join('')
   const paths = [...container.querySelectorAll('.numeral')]
+  const [, , dec, nov] = container.querySelectorAll('.group svg')
   let previous = ''
   let previousMode
+  let previousCompact = false
   return (hex, mode, compact) => {
     const visible = hex.slice(0, 16)
+    if (compact !== previousCompact) {
+      // Let the two halves meet at the colon, with 24 units of space
+      // between it and each 130-unit run of digits.
+      dec.setAttribute('viewBox', compact ? '0 0 154 40' : '0 0 176 40')
+      nov.setAttribute('viewBox', compact ? '-24 0 154 40' : '0 0 176 40')
+      previousCompact = compact
+    }
     if (visible[0] !== previous[0]) {
       const padded = visible[0] === '0'
       container.classList.toggle('padded', padded)

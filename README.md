@@ -19,7 +19,7 @@ For a short appointment, take two digits from each side of the colon. In `01:8C`
 
 Switch between Argam numerals and A–F or open **Reading guide**. Copying gives plain hex with the internal place marks only, for example `505∷EAD2∵9544:7000` or `9544:7000` in compact mode.
 
-- **Display** offers a compact dec-and-nov view, the 36 places below the nov, optional human-scale highlighting and local Gregorian dates. Highlighting starts off. Small screens start in compact mode. Your choices are saved in this browser.
+- **Display** offers a compact dec-and-nov view, the 36 places below the nov, optional human-scale highlighting and local Gregorian dates. The compact clock centers the colon and omits the trailing dot. Highlighting starts off. Small screens start in compact mode. Your choices are saved in this browser.
 - **Below the nov** blends numeral shapes according to the fraction of a frame spent on each digit. The renderer counts complete cycles and weights the remaining partial cycle. When the difference from equal weights falls below one part in 4,096, it reuses the average of all sixteen shapes. Each bar under a mark shifts it sixteen places to the right.
 - **Zen** leaves only the reading on screen. Tap anywhere or press Escape to return.
 
@@ -35,7 +35,7 @@ Events are saved locally as Unix milliseconds. They stay on the same browser pro
 
 ### First and last light
 
-Choose **Civil light** and allow location access to follow the next civil dawn and dusk as you move. Choose it again to stop. Only the opt-in preference is saved. The site uses your coordinates locally without storing or transmitting them. A new visit resumes automatically only if the browser reports that permission is already granted.
+Choose **Civil light** and allow location access to follow the next civil dawn and dusk as you move. The clock remembers your choice in this browser and requests your current location on each visit until you turn Civil light off. Your browser may ask for permission again. If location is unavailable, use **Retry**. The site uses your coordinates locally without storing or transmitting them.
 
 The clock uses the [US Naval Observatory definition](https://aa.usno.navy.mil/faq/RST_defs) of civil twilight. It searches up to 370 days ahead for each crossing of −6° solar altitude independently, including during polar day and night. These are ideal-horizon estimates. Terrain and weather can change how much light you see.
 

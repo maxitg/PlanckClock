@@ -1,96 +1,121 @@
 // Only the opt-in is persisted. Coordinates and derived rows stay in memory.
 const key = 'planck-clock.civil-light'
 
-export function setupLight(render) {
+export function setupLight(render, browser = window) {
+  const { document, navigator } = browser
   const button = document.getElementById('light')
   const prompt = document.getElementById('light-prompt')
   const status = document.getElementById('location-status')
+  const statusText = status.querySelector('span')
+  const retry = document.getElementById('retry-light')
   let watch, position, calculate
+  let enabled = false
   let generation = 0
   let rows = []
 
-  function message(text) {
-    status.textContent = text
+  function message(text, canRetry = false) {
+    statusText.textContent = text
+    retry.hidden = !canRetry
     status.hidden = !text
   }
 
-  function remember(enabled) {
-    try {
-      if (enabled) localStorage.setItem(key, 'on')
-      else localStorage.removeItem(key)
-    } catch { /* This session still works. */ }
-  }
-
-  function disable(error = '') {
+  function stopWatching() {
     generation++
     if (watch !== undefined) navigator.geolocation.clearWatch(watch)
-    watch = position = undefined
-    rows = []
-    button.setAttribute('aria-pressed', false)
-    button.title = 'Show first and last light'
-    remember(false)
-    message(error)
-    render()
+    watch = undefined
+  }
+
+  function clearLocation() {
+    stopWatching()
+    position = undefined
+    if (rows.length) {
+      rows = []
+      render()
+    }
   }
 
   function refresh(now) {
     try {
       rows = calculate(position, now)
     } catch {
-      return disable('Could not predict local twilight. Please try again.')
+      clearLocation()
+      message('Could not predict local twilight.', true)
+      return
     }
-    message('')
-    remember(true)
     render()
   }
 
-  async function enable() {
-    const request = ++generation
-    if (!navigator.geolocation) return disable('Location is unavailable in this browser.')
+  async function startWatching() {
+    stopWatching()
+    const request = generation
+    if (!navigator.geolocation) return message('Location is unavailable in this browser.', true)
     message('Finding the next first and last light…')
-    button.setAttribute('aria-pressed', true)
-    button.title = 'Stop following first and last light'
     try {
       const { twilight } = await import('./twilight.js')
       if (request !== generation) return
       calculate = twilight
       watch = navigator.geolocation.watchPosition(({ coords }) => {
         if (request !== generation) return
+        message('')
         if (position && Math.abs(position.latitude - coords.latitude) < .001 &&
             Math.abs(position.longitude - coords.longitude) < .001) return
         position = { latitude: coords.latitude, longitude: coords.longitude }
         refresh(Date.now())
       }, error => {
         if (request !== generation) return
-        disable(error.code === 1
-          ? 'Location access is off. Allow location for this site to follow civil light.'
-          : 'Unable to locate you. Try Civil light again later.')
+        if (error.code === 1) {
+          clearLocation()
+          message('Allow location access for this site to show first and last light.', true)
+        } else {
+          // A watch can recover after a timeout or a temporary loss of signal.
+          message(position ? 'Showing times for your last known location.'
+            : 'Unable to locate you right now.', true)
+        }
       }, { maximumAge: 300000, timeout: 30000 })
     } catch {
-      disable('Could not start civil light. Please try again.')
+      if (request === generation) message('Could not start civil light.', true)
     }
   }
 
+  // The display preference is independent of the browser's permission
+  // lifetime. Only an explicit toggle changes the saved choice.
+  function setEnabled(value) {
+    enabled = value
+    button.setAttribute('aria-pressed', enabled)
+    button.title = enabled ? 'Stop following first and last light' : 'Show first and last light'
+    if (enabled) startWatching()
+    else {
+      clearLocation()
+      message('')
+    }
+  }
+
+  function choose(value) {
+    try {
+      if (value) browser.localStorage.setItem(key, 'on')
+      else browser.localStorage.removeItem(key)
+    } catch { /* This session still works. */ }
+    setEnabled(value)
+  }
+
   button.onclick = () => {
-    if (button.getAttribute('aria-pressed') === 'true') disable()
+    if (enabled) choose(false)
     else prompt.showModal()
   }
   document.getElementById('enable-light').onclick = () => {
     prompt.close()
-    enable()
+    choose(true)
   }
+  retry.onclick = startWatching
 
-  async function resume() {
-    try {
-      if (localStorage.getItem(key) !== 'on') return
-      const permission = await navigator.permissions.query({ name: 'geolocation' })
-      if (permission.state === 'granted' && !generation) enable()
-    } catch { /* Wait for a click if permission status is unavailable. */ }
-  }
-  window.addEventListener('storage', event => {
-    if (event.key === null || (event.key === key && event.newValue === null)) disable()
+  browser.addEventListener('storage', event => {
+    if (event.key === null || (event.key === key && event.newValue === null)) setEnabled(false)
   })
-  resume()
+  let saved = false
+  try {
+    saved = browser.localStorage.getItem(key) === 'on'
+  } catch { /* No saved preference is available. */ }
+  setEnabled(saved)
 
   return {
     get rows() { return rows },
