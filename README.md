@@ -17,7 +17,11 @@ The clock omits the leading zero and trailing dot; each separator precedes the n
 
 For a short appointment, take two digits from each side of the colon. In `01:8C`, the day is `01` and the time slot is `8C`. One slot lasts about five minutes and eight seconds. This short reading repeats every 256 decs, about 233 Earth days.
 
-Switch between Argam numerals and A–F or open **Reading guide**. Copying gives plain hex with the internal place marks only, for example `505∷EAD2∵9544:7000` or `9544:7000` in compact mode.
+Open **Reading guide** to expand the live clock and replace the events board with the guide. Each group shows how long its rightmost digit takes to advance. Select any digit or use the left and right arrows to move one place at a time. **Back to events** or Escape restores the previous view, including an unfinished edit. If **Below the nov** is off, the guide shows a still blend of the fast digits.
+
+The comparisons describe physical scales. A sept is about one cycle of a 3.6 GHz processor. At the [Large Hadron Collider’s 13.6 TeV collision energy](https://home.cern/science/accelerators/large-hadron-collider), the characteristic time [ℏ](https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf#page=45)/E is about 3.2 tris. This is a way to express the energy as a time scale. It does not measure the duration or spacing of collisions.
+
+Switch between Argam numerals and A–F. Copying gives plain hex with the internal place marks only, for example `505∷EAD2∵9544:7000` or `9544:7000` in compact mode.
 
 - **Display** offers a compact dec-and-nov view, the 36 places below the nov, optional human-scale highlighting and local Gregorian dates. The clock starts expanded with the sub-nov places shown (unless reduced motion is preferred); compact mode centers the colon, and highlighting starts off. Your choices are saved in this browser.
 - **Below the nov** blends numeral shapes according to the fraction of a frame spent on each digit. The renderer counts complete cycles and weights the remaining partial cycle. When the difference from equal weights falls below one part in 4,096, it reuses the average of all sixteen shapes. Each bar under a mark shifts it sixteen places to the right.
@@ -60,7 +64,9 @@ count = floor(epoch + milliseconds × rate)
 - **Age.** The convention implies about 13.7896 billion Julian years. Under flat ΛCDM, [Planck 2015](https://arxiv.org/pdf/1502.01589#page=32) reported 13.799 ± 0.021 billion years for a combined data set. The newer [CMB-SPA and DESI fit, Table VI](https://arxiv.org/pdf/2506.20707#page=47) gives 13.781 ± 0.012 billion years. The inferred age depends on the cosmological model and data set.
 - **Rate.** One v1 interval lasts about 5.39115755 × 10⁻⁴⁴ s. [CODATA 2014](https://physics.nist.gov/cuu/pdf/CODATA_RMP2016.pdf#page=56) gave 5.39116(13) × 10⁻⁴⁴ s. The [2022 adjustment](https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf#page=45) gives 5.391247(60) × 10⁻⁴⁴ s. The v1 interval falls 1.49 standard uncertainties below that central value.
 
-Neither uncertainty improved by a factor of ten in this comparison. Keep v1 until the next tenfold improvement in either measurement. At that point, adjust the relevant digit, preserve the other digits except for carries or borrows, and increment the calibration version. Keep earlier reference readings in the tests.
+Keep v1 until either uncertainty falls by a factor of 16 (`0x10`), the precision gain for one hexadecimal place. Neither measurement reached that threshold in this comparison.
+
+With a fixed rate, revising the age changes the starting count by a constant offset at every date. Revising the number of Planck intervals per second changes the rate. For continuity, choose the new starting count so most digits agree when the new version takes effect. The difference due to the rate change grows with the time from that instant, in both the past and the future. Saved events retain their Unix timestamps even when their IPT readings change. Increment the calibration version and keep earlier reference readings in the tests.
 
 ## Development
 

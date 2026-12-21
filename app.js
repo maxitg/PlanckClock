@@ -1,6 +1,7 @@
 import { calibration, countAtMicros, hexAt, nextNov } from './clock.js'
 import { clockCaption, iptText, makeDisplay, makeFractions, numeralKey } from './display.js'
 import { setupEvents } from './events.js'
+import { annotateClock } from './guide.js'
 
 const byId = id => document.getElementById(id)
 const drawClock = makeDisplay(byId('clock'))
@@ -19,6 +20,8 @@ function preference(key, value) {
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const modes = document.querySelectorAll('[data-mode]')
+const guide = byId('guide')
+const guideButton = byId('guide-button')
 let mode = preference('numerals') === 'hex' ? 'hex' : 'argam'
 let fractions, frame, timer, lastSecond
 let compact = false, gregorian = false, fine = false
@@ -50,7 +53,6 @@ function syncFractionsAt(frameMs, timelineTime = document.timeline?.currentTime)
 // sub-nov blending to compositor WAAPI animations synchronized to the exact
 // Planck phase, eliminating the per-frame rAF loop.
 function startFractions() {
-  fractions ??= makeFractions(byId('fractions'))
   if (!fractions.composited) {
     let previousFrame
     function animate(timestamp) {
@@ -126,19 +128,22 @@ function sync() {
 function applySettings() {
   for (const option of modes) option.setAttribute('aria-pressed', option.dataset.mode === mode)
   document.body.classList.toggle('argam', mode === 'argam')
-  compact = byId('compact').checked
+  const guiding = !guide.hidden
+  compact = !guiding && byId('compact').checked
   gregorian = byId('gregorian').checked
   const wasFine = fine
   fine = byId('fine').checked
-  for (const key of ['compact', 'accent', 'gregorian']) {
-    document.body.classList.toggle(key, byId(key).checked)
-  }
+  document.body.classList.toggle('compact', compact)
+  document.body.classList.toggle('accent', !guiding && byId('accent').checked)
+  document.body.classList.toggle('gregorian', gregorian)
   const caption = byId('clock-caption')
-  caption.textContent = clockCaption(compact, fine)
+  caption.textContent = guiding ? 'Select a digit to explore its scale' : clockCaption(compact, fine)
   caption.hidden = !caption.textContent
   document.querySelector('.earth').hidden = !gregorian
-  byId('fractions').hidden = !fine
-  if (fine && wasFine && fractions && !document.hidden) {
+  byId('fractions').hidden = !fine && !guiding
+  if (fine || guiding) fractions ??= makeFractions(byId('fractions'))
+  if (guiding && !fine) fractions.still(mode)
+  if (fine && wasFine && !document.hidden) {
     fractions.setMode(mode)
     lastSecond = undefined
     clearTimeout(timer)
@@ -182,7 +187,24 @@ for (const label of document.querySelectorAll('.version-text, #version')) {
 for (const button of document.querySelectorAll('.close')) {
   button.onclick = () => button.closest('dialog').close()
 }
-byId('guide-button').onclick = () => byId('guide').showModal()
+function showGuide(open) {
+  guide.hidden = !open
+  document.querySelector('.events').hidden = open
+  document.body.classList.toggle('guiding', open)
+  guideButton.setAttribute('aria-expanded', open)
+  guideButton.querySelector('use').setAttribute('href', open ? '#x' : '#book')
+  guideButton.querySelector('span').textContent = open ? 'Close guide' : 'Reading guide'
+  byId('scale').hidden = !open
+  applySettings()
+  if (open && !byId('clock').querySelector('.place-guide')) annotateClock()
+  for (const group of document.querySelectorAll('#clock .group, #fractions')) {
+    group.setAttribute('aria-hidden', !open)
+  }
+  if (open) document.querySelector('.place-guide [aria-current]').focus({ preventScroll: true })
+  else guideButton.focus()
+}
+guideButton.onclick = () => showGuide(guide.hidden)
+byId('close-guide').onclick = () => showGuide(false)
 byId('version').onclick = () => byId('calibration').showModal()
 byId('about-button').onclick = () => byId('calibration').showModal()
 byId('display').onclick = () => byId('settings').showModal()
@@ -219,5 +241,7 @@ document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement) leaveZen()
 })
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') leaveZen()
+  if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
+  if (!guide.hidden) showGuide(false)
+  else leaveZen()
 })

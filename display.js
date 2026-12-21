@@ -277,6 +277,7 @@ function makeCanvasFractions(container) {
 
   return {
     composited: false,
+    still(mode) { this.draw(0n, 16n ** 36n, mode) },
     draw(from, to, mode) {
       if (to <= from) return
       if (mode !== previousMode) {
@@ -396,6 +397,8 @@ export function makeFractions(container) {
 
   return {
     composited: true,
+    // A full nov gives all glyphs equal exposure without starting animations.
+    still(mode) { start(0n, mode, novMs) },
     start,
     setMode,
     stop,

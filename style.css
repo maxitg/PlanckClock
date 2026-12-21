@@ -254,7 +254,7 @@ body.zen { overflow: hidden; }
 .zen #clock { width: 94%; margin-top: 0; }
 .zen.compact #clock { width: min(94%, 370vh); }
 
-.events {
+.events, #guide {
   width: min(90%, 1160px);
   margin: clamp(26px, 2.6vw, 48px) auto 0;
   padding-bottom: 40px;
@@ -406,7 +406,7 @@ dialog {
 dialog::backdrop { background: #010408b8; backdrop-filter: blur(7px); }
 dialog h2 { font-size: 24px; }
 dialog h3 { margin-top: 24px; }
-dialog p { font-size: 15px; line-height: 1.65; margin-top: 12px; color: var(--body); }
+dialog p, #guide p { font-size: 15px; line-height: 1.65; margin-top: 12px; color: var(--body); }
 dialog .square { margin-right: -9px; }
 dialog .actions { gap: 12px; justify-content: flex-end; margin-top: 26px; }
 label { display: block; font-size: 14px; font-weight: 650; margin-top: 21px; }
@@ -452,11 +452,108 @@ input:focus { outline-offset: 1px; }
 #settings input:checked::before { background: #0a282d; transform: translateX(18px); }
 #key { display: grid; grid-template-columns: repeat(6, 1fr); font-size: 13px; color: var(--body); text-align: center; margin: 16px 0; }
 #key svg { display: block; height: 34px; margin: 0 auto 9px; }
-#key b, .places b { color: var(--mint); }
-.places { display: grid; grid-template-columns: auto 1fr; gap: 6px 22px; font-size: 15px; }
-.places b { display: inline-block; width: 23px; text-align: center; }
-.places dd { color: var(--body); }
+#key b { color: var(--mint); }
 .text-link { margin-top: 21px; white-space: normal; text-align: left; line-height: 1.5; }
+
+/* The guide borrows the live reading and the space occupied by Events. */
+.guide-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 6%;
+  margin: 26px 0 32px;
+}
+#guide details { border-block: 1px solid var(--line); }
+#guide details + details { border-top: 0; }
+#guide summary { cursor: pointer; padding-block: 16px; font-weight: 650; }
+#guide summary::marker { color: var(--mint); }
+#guide details p { max-width: 76ch; margin: 0 0 16px; }
+#close-guide { backdrop-filter: none; }
+#guide-button[aria-expanded="true"] { color: var(--mint); }
+.guiding .instrument { padding-top: 16px; }
+.guiding .sky { padding-bottom: clamp(70px, 7vw, 120px); }
+.guiding .sky::before { filter: brightness(.75); }
+.guiding #display, .guiding #focus-clock, .guiding #clock .group span,
+body:not(.guiding) .place-guide { display: none; }
+.guiding .tools { margin-top: 20px; }
+.guiding #fractions { width: min(94%, 1180px); }
+.guiding .group, .guiding .fraction { min-width: 0; }
+.guiding .fraction { flex-wrap: wrap; }
+.place-guide {
+  position: relative;
+  width: 73.8636%;
+  margin-left: auto;
+  text-shadow: 0 1px 6px #02060d;
+}
+.group:first-child .place-guide { width: 100%; }
+.place-guide button:last-child {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  width: 100%;
+  padding-top: 16px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-shadow: inherit;
+}
+.place-guide b {
+  display: block;
+  margin-bottom: 4px;
+  font: 600 13px/1.25 var(--mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--mint);
+}
+.place-guide small { display: block; color: #bdcdd9; font-size: 13px; font-weight: 500; }
+.fraction .place-guide button:last-child { font-size: 13px; padding-top: 12px; }
+.fraction .place-guide b, .fraction .place-guide small { font-size: 12px; }
+/* Cover the four glyph cells, leaving the preceding separator clear.
+   The last digit's button also contains the printed label. */
+.place-guide button:not(:last-child), .place-guide button:last-child::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 25%;
+  aspect-ratio: 32.5 / 40;
+  border-radius: 4px;
+}
+.place-guide button:nth-child(1) { left: 0; }
+.place-guide button:nth-child(2) { left: 25%; }
+.place-guide button:nth-child(3) { left: 50%; }
+.place-guide button:last-child::before { right: 0; }
+.padded .group:first-child .place-guide button:first-child { display: none; }
+.padded .group:first-child .place-guide button:not(:last-child),
+.padded .group:first-child .place-guide button::before { width: 33.3333%; }
+.padded .group:first-child .place-guide button:nth-child(2) { left: 0; }
+.padded .group:first-child .place-guide button:nth-child(3) { left: 33.3333%; }
+.place-guide button:not(:last-child):hover, .place-guide button:last-child:hover::before { background: #8deedb22; }
+.place-guide button[aria-current]:not(:last-child), .place-guide button[aria-current]::before {
+  background: #8deedb24;
+  box-shadow: 0 3px var(--mint), 0 0 16px #8deedb25;
+}
+#scale {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  margin: 28px auto 0;
+  width: min(94%, 760px);
+  padding: 12px 6px;
+  background: #06131dcc;
+  border: 1px solid #8deedb40;
+  border-radius: 14px;
+}
+#scale strong { color: var(--mint); font-size: 16px; }
+#scale p { margin-top: 4px; color: #dae5ea; font-size: 14px; text-wrap: balance; }
+#slower svg { transform: rotate(90deg); }
+#faster svg { transform: rotate(-90deg); }
+
+/* Keep the arrows steady when a comparison wraps. */
+@media (max-width: 800px) {
+  #scale { min-height: 96px; }
+}
+@media (max-width: 420px) {
+  #scale { min-height: 114px; }
+}
 
 @media (max-width: 1180px) {
   #event-form { grid-template-columns: 1fr 1fr 1fr; }
@@ -473,12 +570,15 @@ input:focus { outline-offset: 1px; }
   th:nth-child(5), th:nth-child(6), .to-end, .duration { display: none; }
   .summary { display: flex; flex-wrap: wrap; column-gap: 1em; color: var(--mint); }
   #fractions { grid-template-columns: repeat(3, 1fr); width: min(84%, 440px); gap: 12px 0; }
+  .guiding #fractions { width: min(94%, 510px); row-gap: 22px; }
+  .place-guide button:last-child { font-size: 13px; }
   .group span { font-size: 11px; margin-top: 14px; }
   #event-form { grid-template-columns: 1fr 1fr; }
   #event-form label:first-child { grid-column: 1 / -1; }
   #event-form .actions { grid-column: 2; }
 }
 @media (max-width: 730px) {
+  .guide-columns { grid-template-columns: 1fr; }
   .events { width: 91%; }
   th:nth-child(n+4), .event td:nth-child(n+4) { display: none; }
   .detail-tools { display: flex; justify-content: flex-end; }
@@ -533,6 +633,15 @@ input:focus { outline-offset: 1px; }
   dialog { padding: 19px 20px 24px; }
   dialog h2 { font-size: 21px; }
   #key { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .guiding .instrument { padding-top: 4px; }
+  .guiding #clock { margin-top: 20px; row-gap: 18px; }
+  .guiding #fractions { margin-top: 20px; row-gap: 16px; }
+  .place-guide b { font-size: 12px; }
+  .place-guide button:last-child { padding-top: 12px; }
+  #scale { padding-inline: 0; margin-top: 22px; }
+  #scale strong { font-size: 15px; }
+  #scale p { font-size: 13px; }
+  #close-guide { padding-inline: 10px; font-size: 13px; }
 }
 @media (max-width: 365px) {
   h1 { font-size: 16px; }
