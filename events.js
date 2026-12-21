@@ -1,4 +1,4 @@
-import { countdown, duration, eventStamp, hexAt, wallTime } from './clock.js'
+import { countAt, countdownBlock, duration, eventAnchor, eventStamp, hexAt, novMs, wallTime } from './clock.js'
 import { eventEditor, localDateTime } from './editor.js'
 import { setupLight } from './light.js'
 
@@ -81,56 +81,257 @@ function addDetails(event, row) {
   return details
 }
 
-function makeRow(event, edit, remove) {
+const reelUp = [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,-100%,0)' }]
+const reelDown = [{ transform: 'translate3d(0,-93.75%,0)' }, { transform: 'translate3d(0,6.25%,0)' }]
+const canAnimateReels = typeof Element !== 'undefined' && 'animate' in Element.prototype
+
+function makeReelDigit() {
+  const win = document.createElement('span')
+  win.className = 'cd-win'
+  win.setAttribute('aria-hidden', 'true')
+  const reel = document.createElement('span')
+  reel.className = 'cd-reel'
+  win.append(reel)
+  let anim = null
+  return {
+    el: win,
+    setStatic(digit) {
+      if (anim) { anim.cancel(); anim = null }
+      reel.style.transform = `translate3d(0,${-digit * 6.25}%,0)`
+    },
+    start(dir, durationMs, phaseMs, timelineTime) {
+      if (anim) { anim.cancel(); anim = null }
+      reel.style.transform = ''
+      const p = durationMs > 0 ? ((phaseMs % durationMs) + durationMs) % durationMs : 0
+      if (!canAnimateReels || !(durationMs > 0)) {
+        const step = durationMs > 0 ? Math.floor((p / durationMs) * 16) & 15 : 0
+        const digit = dir < 0 ? 15 - step : step
+        reel.style.transform = `translate3d(0,${-digit * 6.25}%,0)`
+        return
+      }
+      anim = reel.animate(dir < 0 ? reelDown : reelUp, {
+        duration: durationMs,
+        delay: -p,
+        iterations: Infinity,
+        easing: 'steps(16, end)',
+      })
+      if (typeof timelineTime === 'number') anim.startTime = timelineTime
+    },
+    stop() {
+      if (anim) { anim.cancel(); anim = null }
+    },
+  }
+}
+
+function makeCountdownDisplay(cell) {
+  const wrap = document.createElement('span')
+  wrap.className = 'cd'
+  const hiText = document.createTextNode('')
+  const d1 = makeReelDigit()
+  const d0 = makeReelDigit()
+  wrap.append(hiText, d1.el, d0.el)
+  cell.append(wrap)
+  let prevHi = ''
+  return {
+    sync(block, timelineTime) {
+      if (block.hi !== prevHi) {
+        prevHi = block.hi
+        hiText.data = block.hi
+      }
+      if (block.dir === 0) {
+        d1.setStatic(0)
+        d0.setStatic(0)
+      } else {
+        const k0 = block.dir < 0 ? 15 - block.d0 : block.d0
+        const k1 = block.dir < 0 ? 15 - block.d1 : block.d1
+        d0.start(block.dir, 16 * novMs, (k0 + block.frac) * novMs, timelineTime)
+        d1.start(block.dir, 256 * novMs, (k1 * 16 + k0 + block.frac) * novMs, timelineTime)
+      }
+    },
+    stop() {
+      d1.stop()
+      d0.stop()
+    },
+  }
+}
+
+function makeRow(event, edit, remove, onExpand) {
   const row = byId('item').content.firstElementChild.cloneNode(true)
   const name = row.querySelector('.event-name')
   name.querySelector('span').textContent = event.name
   name.title = event.name
   stamp(row.querySelector('.start'), event.start)
   stamp(row.querySelector('.end'), event.end)
-  row.querySelector('.duration').textContent = event.end === null ? '—' : duration(event.start, event.end)
+  const span = event.end === null ? '—' : duration(event.start, event.end)
+  row.querySelector('.duration').textContent = span
   if (event.solar) {
     row.classList.add('solar')
     row.querySelector('.row-tools').innerHTML = '<svg class="icon" aria-label="Civil light"><use href="#sun"/></svg>'
   }
   const details = addDetails(event, row)
   details.hidden = true
-  name.onclick = () => {
-    details.hidden = !details.hidden
-    name.setAttribute('aria-expanded', !details.hidden)
-  }
   if (!event.solar) {
     for (const part of [row, details]) {
       part.querySelector('.edit').onclick = () => edit(event, row, details)
       part.querySelector('.remove').onclick = () => remove(event)
     }
   }
-  const toStart = row.querySelector('.to-start')
-  const toEnd = row.querySelector('.to-end')
-  const fraction = row.querySelector('.progress span')
-  const bar = row.querySelector('progress')
-  const summary = details.querySelector('.summary')
-  const span = row.querySelector('.duration').textContent
-  let last, next
-  function update(now) {
-    if (now >= last && now < next) return next
-    last = now
-    const start = countdown(now, event.start)
-    const end = event.end === null ? null : countdown(now, event.end)
-    next = Math.min(start.next, end?.next ?? Infinity)
-    const active = event.end !== null && event.start <= now && now < event.end
-    row.classList.toggle('past', now >= (event.end ?? event.start))
-    row.classList.toggle('active', active)
-    toStart.textContent = start.text
-    toEnd.textContent = end?.text ?? '—'
-    fraction.textContent = progressAt(event, now)
-    bar.hidden = !active
-    if (active) bar.value = (now - event.start) / (event.end - event.start)
-    if (summary) summary.textContent = 'Until end ' + toEnd.textContent +
-      ' · Duration ' + span + ' · ' + fraction.textContent
-    return next
+  const startDisp = makeCountdownDisplay(row.querySelector('.to-start'))
+  const toEndCell = row.querySelector('.to-end')
+  const endDisp = event.end === null ? null : makeCountdownDisplay(toEndCell)
+  if (event.end === null) toEndCell.textContent = '—'
+
+  const fracContainer = row.querySelector('.progress > span')
+  const fracPrefix = document.createTextNode('')
+  const p0 = event.end === null ? null : makeReelDigit()
+  if (p0) {
+    fracContainer.append(fracPrefix, p0.el)
+    p0.el.hidden = true
+  } else {
+    fracPrefix.data = '—'
+    fracContainer.append(fracPrefix)
   }
-  return { row, details, update }
+  const bar = row.querySelector('.bar')
+  const barFill = bar.firstElementChild
+  const summary = details.querySelector('.summary')
+  const startAnchor = eventAnchor(event.start)
+  const endAnchor = event.end === null ? null : eventAnchor(event.end)
+  const rangeMs = event.end === null ? 0 : event.end - event.start
+  const pastAt = event.end ?? event.start
+
+  let nextStart = -Infinity
+  let nextEnd = event.end === null ? Infinity : -Infinity
+  let nextProg = event.end === null ? Infinity : -Infinity
+  let nextFrac = -Infinity
+  let nextSummary = Infinity
+  let prevPast, prevActive, prevFracHi = '', prevBarStep = -1
+
+  function stopProgress() {
+    p0?.stop()
+    if (p0) p0.el.hidden = true
+    nextFrac = -Infinity
+    prevBarStep = -1
+  }
+
+  function stop() {
+    startDisp.stop()
+    endDisp?.stop()
+    stopProgress()
+    nextStart = -Infinity
+    nextEnd = event.end === null ? Infinity : -Infinity
+    nextProg = event.end === null ? Infinity : -Infinity
+    nextSummary = Infinity
+    prevFracHi = ''
+  }
+
+  name.onclick = () => {
+    details.hidden = !details.hidden
+    name.setAttribute('aria-expanded', !details.hidden)
+    if (!details.hidden && summary) {
+      nextSummary = -Infinity
+      onExpand()
+    }
+  }
+
+  function update(now, nowTicks, timelineTime, force = false, tlShift = 0) {
+    const needStart = force || now >= nextStart
+    const needEnd = endAnchor !== null && (force || now >= nextEnd)
+    const needProg = endAnchor !== null && (force || now >= nextProg)
+    const needSummary = summary !== null && !details.hidden && (force || now >= nextSummary)
+    const past = now >= pastAt
+    const active = endAnchor !== null && event.start <= now && now < event.end
+    const stateChanged = past !== prevPast || active !== prevActive
+
+    if (!needStart && !needEnd && !needProg && !needSummary && !stateChanged) {
+      return Math.min(nextStart, nextEnd, nextProg, nextSummary)
+    }
+
+    let startBlock, endBlock
+    if (needStart) {
+      startBlock = countdownBlock(nowTicks, startAnchor)
+      startDisp.sync(startBlock, timelineTime)
+      nextStart = Math.max(now + 1, canAnimateReels ? startBlock.next : startBlock.nextNov)
+      if (event.solar && now < event.start && nextStart > event.start) nextStart = event.start
+    }
+    if (needEnd) {
+      endBlock = countdownBlock(nowTicks, endAnchor)
+      endDisp.sync(endBlock, timelineTime)
+      nextEnd = Math.max(now + 1, canAnimateReels ? endBlock.next : endBlock.nextNov)
+    }
+    if (past !== prevPast) {
+      prevPast = past
+      row.classList.toggle('past', past)
+    }
+    if (active !== prevActive) {
+      prevActive = active
+      row.classList.toggle('active', active)
+      bar.hidden = !active
+    }
+    if (endAnchor !== null && (needProg || stateChanged)) {
+      if (active) {
+        const elapsed = Math.max(0, now - event.start)
+        const barStep = Math.round((elapsed / rangeMs) * 104)
+        if (barStep !== prevBarStep) {
+          prevBarStep = barStep
+          const val = barStep / 104
+          barFill.style.transform = `scaleX(${val})`
+          bar.setAttribute('aria-valuenow', val.toFixed(2))
+        }
+        const nextBar = barStep < 104
+          ? Math.max(now + 1, event.start + Math.ceil(((barStep + 0.5) / 104) * rangeMs))
+          : event.end
+        const frac4096 = Math.min(4095, Math.floor((elapsed / rangeMs) * 4096))
+        if (rangeMs < 4096 * 10000 && canAnimateReels) {
+          const hi2 = '.' + (frac4096 >> 4).toString(16).toUpperCase().padStart(2, '0')
+          if (hi2 !== prevFracHi) {
+            prevFracHi = hi2
+            fracPrefix.data = hi2
+          }
+          p0.el.hidden = false
+          if (force || stateChanged || now >= nextFrac) {
+            p0.start(1, rangeMs / 256, Math.max(0, now - tlShift - event.start), timelineTime)
+          }
+          const nextBlock = ((frac4096 >> 4) + 1) * 16
+          nextFrac = nextBlock >= 4096
+            ? event.end
+            : Math.max(now + 1, event.start + Math.ceil((nextBlock / 4096) * rangeMs))
+        } else {
+          p0.stop()
+          p0.el.hidden = true
+          const txt = '.' + frac4096.toString(16).toUpperCase().padStart(3, '0')
+          if (txt !== prevFracHi) {
+            prevFracHi = txt
+            fracPrefix.data = txt
+          }
+          nextFrac = frac4096 >= 4095
+            ? event.end
+            : Math.max(now + 1, event.start + Math.ceil(((frac4096 + 1) / 4096) * rangeMs))
+        }
+        nextProg = Math.min(nextBar, nextFrac, event.end)
+      } else {
+        stopProgress()
+        const label = now < event.start ? 'Pending' : 'Done'
+        if (label !== prevFracHi) {
+          prevFracHi = label
+          fracPrefix.data = label
+        }
+        nextProg = now < event.start ? event.start : Infinity
+      }
+    }
+    if (summary && !details.hidden) {
+      endBlock ??= countdownBlock(nowTicks, endAnchor)
+      summary.textContent = 'Until end ' + endBlock.text + ' · Duration ' + span + ' · ' + progressAt(event, now)
+      nextSummary = Math.max(now + 1, endBlock.nextNov)
+    } else {
+      nextSummary = Infinity
+    }
+    // Also ensure we wake at exact start/end transitions for active/past state.
+    let wake = Math.min(nextStart, nextEnd, nextProg, nextSummary)
+    if (now < event.start && event.start < wake) wake = event.start
+    if (event.end !== null && now < event.end && event.end < wake) wake = event.end
+    return wake
+  }
+  return { row, details, update, stop }
 }
 
 export function setupEvents() {
@@ -236,33 +437,51 @@ export function setupEvents() {
     confirm.showModal()
   }
 
+  let clockOrigin = Date.now() - performance.now()
+
   function render() {
     // Never discard an unsaved row when a location or another tab updates.
     if (editor) return
+    for (const row of rows) row.stop()
     const sorted = [...events, ...light.rows].sort((a, b) => a.start - b.start)
     byId('export').hidden = !events.length
     byId('empty').hidden = sorted.length > 0
     table.hidden = sorted.length === 0
-    rows = sorted.map(event => makeRow(event, edit, remove))
+    rows = sorted.map(event => makeRow(event, edit, remove, () => schedule(false)))
     list.replaceChildren(...rows.flatMap(({ row, details }) => [row, details]))
-    schedule()
+    schedule(true)
   }
 
-  // One timer wakes at the earliest of all the independent boundaries.
-  // Recompute from the wall clock so late or background timers never drift.
-  function schedule() {
+  // One timer wakes at the earliest prefix/state boundary across all rows;
+  // individual nov ticks run on GPU-composited step animations in between.
+  function schedule(force = false) {
     clearTimeout(timer)
-    if (document.hidden) return
+    if (document.hidden) {
+      for (const row of rows) row.stop()
+      return
+    }
+    const perfNow = performance.now()
     const now = Date.now()
+    const origin = now - perfNow
+    if (Math.abs(origin - clockOrigin) > 50) {
+      clockOrigin = origin
+      force = true
+    }
+    const rawTl = document.timeline?.currentTime
+    const freshTl = typeof rawTl === 'number' && Math.abs(perfNow - rawTl) < 100
+    const timelineTime = freshTl ? rawTl : undefined
+    const tlShift = freshTl ? perfNow - rawTl : 0
+    const animNow = now - tlShift
+    const animTicks = rows.length ? countAt(Math.round(animNow)) : 0n
     let next = Infinity
-    for (const row of rows) next = Math.min(next, row.update(now))
-    if (Number.isFinite(next)) timer = setTimeout(schedule, Math.max(1, next - Date.now()))
+    for (const row of rows) next = Math.min(next, row.update(now, animTicks, timelineTime, force, tlShift))
+    if (Number.isFinite(next)) timer = setTimeout(() => schedule(false), Math.max(1, next - Date.now()))
     light.update(now)
   }
 
   window.addEventListener('storage', event => {
     if (!temporary && (event.key === storageKey || event.key === null)) load()
   })
-  document.addEventListener('visibilitychange', schedule)
+  document.addEventListener('visibilitychange', () => schedule(true))
   load()
 }

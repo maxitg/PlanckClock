@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { clockCaption, exposure } from '../display.js'
-import { countAt } from '../clock.js'
+import { clockCaption, exposure, exposureKeyframes } from '../display.js'
+import { countAt, countAtMicros, novMs } from '../clock.js'
 
 test('only complete readings name the Big Bang, and fine readings name the unit', () => {
   assert.equal(clockCaption(true, false), '')
@@ -25,4 +25,47 @@ test('a real frame resolves slower places while the last place averages to a six
   assert.equal(exposure(start, end, 16n ** 35n)[0], 1)
   assert.equal(exposure(start, end, 16n ** 34n).filter(n => n > 0).length, 4)
   assert.deepEqual(exposure(start, end, 1n), Array(16).fill(1 / 16))
+})
+
+test('exposureKeyframes reproduce exact glyph weights across frame rates and wrapped partials', () => {
+  function sampleKeyframes(keyframes, offset) {
+    const o = ((offset % 1) + 1) % 1
+    for (let i = 0; i < keyframes.length - 1; i++) {
+      const a = keyframes[i], b = keyframes[i + 1]
+      if (o >= a.offset && o <= b.offset) {
+        return b.offset === a.offset ? a.opacity : a.opacity + (o - a.offset) / (b.offset - a.offset) * (b.opacity - a.opacity)
+      }
+    }
+    return keyframes.at(-1).opacity
+  }
+  const base = Date.UTC(2026, 11, 21, 5)
+  // Cover r <= step (place 0), step < r <= 15*step (place 1 & 2 @ 60/120Hz), and wrapped r > 15*step.
+  const cases = [
+    [0, 1000 / 60],
+    [1, 1000 / 60],
+    [2, 1000 / 60],
+    [0, 1000 / 120],
+    [1, 1000 / 120],
+    [2, 1000 / 120],
+    [2, 3 * (novMs / 256) + 15.6 * (novMs / 4096)],
+  ]
+  for (const [place, frameMs] of cases) {
+    const periodMs = novMs / (16 ** place)
+    const stepMs = periodMs / 16
+    const stepBig = 16n ** BigInt(35 - place)
+    const shift = BigInt(4 * (36 - place))
+    const mask = (1n << shift) - 1n
+    const { baseOpacity, keyframes } = exposureKeyframes(stepMs, frameMs)
+    for (let k = 0; k < 20; k++) {
+      const tMs = base + k * 7.319
+      const from = countAtMicros(Math.round((tMs - frameMs) * 1000))
+      const to = countAtMicros(Math.round(tMs * 1000))
+      const exact = exposure(from, to, stepBig)
+      const phase = Number(to & mask) / Number(1n << shift)
+      for (let d = 0; d < 16; d++) {
+        const approx = baseOpacity / 16 + (keyframes ? sampleKeyframes(keyframes, phase - d / 16) : 0)
+        assert.ok(Math.abs(approx - exact[d]) < 1e-4, `place=${place} frameMs=${frameMs} d=${d}`)
+      }
+    }
+  }
 })

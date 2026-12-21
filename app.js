@@ -20,70 +20,131 @@ function preference(key, value) {
 const phone = matchMedia('(max-width: 650px)')
 const modes = document.querySelectorAll('[data-mode]')
 let mode = preference('numerals') === 'hex' ? 'hex' : 'argam'
-let previousFrame, drawFractions, frame, timer, lastSecond
+let fractions, frame, timer, lastSecond
+let compact = false, gregorian = false, fine = false
 let clockOrigin = performance.timeOrigin
+let measuredFrameMs = 1000 / 60
+let lastSyncMs = 0
 
 function tick(now, hex) {
-  drawClock(hex, mode, byId('compact').checked)
+  drawClock(hex, mode, compact)
+  if (!gregorian) return
   const second = Math.floor(now / 1000)
   if (second === lastSecond) return
   lastSecond = second
-  if (byId('gregorian').checked) {
-    byId('earth-date').textContent = localDate.format(now)
-    byId('earth-time').textContent = localTime.format(now)
-  }
+  byId('earth-date').textContent = localDate.format(now)
+  byId('earth-time').textContent = localTime.format(now)
 }
 
-// Use the frame clock for sub-millisecond exposure times. Rebase after
-// system clock changes or sleep, without smearing across the gap.
-function animate(timestamp) {
-  const origin = Date.now() - performance.now()
-  if (Math.abs(origin - clockOrigin) > 100) {
-    clockOrigin = origin
-    previousFrame = undefined
+function syncFractionsAt(frameMs, timelineTime = document.timeline?.currentTime) {
+  const perfNow = performance.now()
+  const wallNow = Date.now()
+  clockOrigin = wallNow - perfNow
+  const freshTl = typeof timelineTime === 'number' && Math.abs(perfNow - timelineTime) < 100
+  const syncNow = freshTl ? wallNow - (perfNow - timelineTime) : wallNow
+  fractions.start(countAtMicros(Math.round(syncNow * 1000)), mode, frameMs, freshTl ? timelineTime : undefined)
+  lastSyncMs = wallNow
+}
+
+// Measure the display's refresh interval over a few frames, then hand off
+// sub-nov blending to compositor WAAPI animations synchronized to the exact
+// Planck phase, eliminating the per-frame rAF loop.
+function startFractions() {
+  fractions ??= makeFractions(byId('fractions'))
+  if (!fractions.composited) {
+    let previousFrame
+    function animate(timestamp) {
+      const origin = Date.now() - performance.now()
+      if (Math.abs(origin - clockOrigin) > 100) {
+        clockOrigin = origin
+        previousFrame = undefined
+      }
+      const now = clockOrigin + timestamp
+      const count = countAtMicros(Math.round(now * 1000))
+      if (previousFrame !== undefined) fractions.draw(previousFrame, count, mode)
+      previousFrame = count
+      frame = requestAnimationFrame(animate)
+    }
+    frame = requestAnimationFrame(animate)
+    return
   }
-  const now = clockOrigin + timestamp
-  const count = countAtMicros(Math.round(now * 1000))
-  if (previousFrame !== undefined) drawFractions(previousFrame, count, mode)
-  previousFrame = count
-  tick(Math.floor(now), count.toString(16).toUpperCase().padStart(52, '0'))
-  frame = requestAnimationFrame(animate)
+  syncFractionsAt(measuredFrameMs)
+  const samples = []
+  let prevTs
+  function probe(ts) {
+    if (prevTs !== undefined) {
+      const dt = ts - prevTs
+      if (dt >= 2 && dt <= 50) samples.push(dt)
+    }
+    prevTs = ts
+    if (samples.length < 7) {
+      frame = requestAnimationFrame(probe)
+      return
+    }
+    samples.sort((a, b) => a - b)
+    const median = samples[samples.length >> 1]
+    if (Math.abs(median - measuredFrameMs) / measuredFrameMs > 0.1) {
+      measuredFrameMs = median
+      syncFractionsAt(measuredFrameMs, ts)
+    }
+  }
+  frame = requestAnimationFrame(probe)
 }
 
 function tickWallClock() {
   const now = Date.now()
   tick(now, hexAt(now))
+  if (fine && fractions?.composited) {
+    const origin = now - performance.now()
+    if (Math.abs(origin - clockOrigin) > 50 || now - lastSyncMs > 30000) {
+      clockOrigin = origin
+      syncFractionsAt(measuredFrameMs)
+    }
+  }
   const second = now + 1000 - now % 1000
-  const next = byId('gregorian').checked ? Math.min(nextNov(now), second) : nextNov(now)
+  const next = gregorian ? Math.min(nextNov(now), second) : nextNov(now)
   timer = setTimeout(tickWallClock, Math.max(1, next - Date.now()))
 }
 
 function sync() {
   clearTimeout(timer)
   cancelAnimationFrame(frame)
-  if (document.hidden) return
-  previousFrame = undefined
-  lastSecond = undefined
-  if (byId('fine').checked) {
-    drawFractions ??= makeFractions(byId('fractions'))
-    frame = requestAnimationFrame(animate)
-  } else {
-    tickWallClock()
+  if (document.hidden) {
+    fractions?.stop()
+    return
   }
+  lastSecond = undefined
+  clockOrigin = Date.now() - performance.now()
+  if (fine) {
+    startFractions()
+  } else {
+    fractions?.stop()
+  }
+  tickWallClock()
 }
 
 function applySettings() {
   for (const option of modes) option.setAttribute('aria-pressed', option.dataset.mode === mode)
+  compact = byId('compact').checked
+  gregorian = byId('gregorian').checked
+  const wasFine = fine
+  fine = byId('fine').checked
   for (const key of ['compact', 'accent', 'gregorian']) {
     document.body.classList.toggle(key, byId(key).checked)
   }
-  const fine = byId('fine').checked
   const caption = byId('clock-caption')
-  caption.textContent = clockCaption(byId('compact').checked, fine)
+  caption.textContent = clockCaption(compact, fine)
   caption.hidden = !caption.textContent
-  document.querySelector('.earth').hidden = !byId('gregorian').checked
+  document.querySelector('.earth').hidden = !gregorian
   byId('fractions').hidden = !fine
-  sync()
+  if (fine && wasFine && fractions && !document.hidden) {
+    fractions.setMode(mode)
+    lastSecond = undefined
+    clearTimeout(timer)
+    tickWallClock()
+  } else {
+    sync()
+  }
 }
 
 for (const button of modes) {

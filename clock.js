@@ -43,6 +43,8 @@ const anchors = { '∷': 4, '∵': 8, ':': 12, '·': 16 }
 const hexPlace = digits => 1n << BigInt(4 * digits)
 const nov = hexPlace(36)
 
+export const novMs = Number((nov * calibration.ticksPerMsDenominator * 1_000_000n) / calibration.ticksPerMsNumerator) / 1_000_000
+
 // First representable millisecond at or after the specified Planck count.
 function millisecondAt(ticks) {
   const { unixEpoch, ticksPerMsNumerator: n, ticksPerMsDenominator: d } = calibration
@@ -91,6 +93,10 @@ function eventCount(ms) {
   return countAt(ms - 1) < boundary ? boundary : ticks
 }
 
+export function eventAnchor(ms) {
+  return eventCount(ms)
+}
+
 function formatNovs(delta) {
   const novs = (delta < 0n ? -delta : delta).toString(16).toUpperCase().padStart(5, '0')
   return (delta < 0n ? '−' : '') + novs.slice(0, -4) + ':' + novs.slice(-4)
@@ -106,13 +112,43 @@ export function nextNov(ms) {
 
 // The last positive tick lasts until the event. Zero begins at that
 // instant, and negative values count complete novs elapsed since then.
-export function countdown(now, target) {
-  const anchor = eventCount(target)
-  const delta = anchor - countAt(now)
-  const remaining = delta > 0n ? (delta + nov - 1n) / nov : delta / nov
+export function countdownFrom(nowTicks, anchor) {
+  const delta = anchor - nowTicks
+  const remaining = delta > 0n ? (delta + nov - 1n) >> 144n : -((-delta) >> 144n)
   return {
     text: formatNovs(remaining),
-    next: millisecondAt(anchor - (remaining - 1n) * nov),
+    next: millisecondAt(anchor - ((remaining - 1n) << 144n)),
+  }
+}
+
+export function countdown(now, target) {
+  return countdownFrom(countAt(now), eventCount(target))
+}
+
+// Block state for compositor-driven countdown reels (last two hex nov digits).
+export function countdownBlock(nowTicks, anchor) {
+  const delta = anchor - nowTicks
+  const remaining = delta > 0n ? (delta + nov - 1n) >> 144n : -((-delta) >> 144n)
+  const text = formatNovs(remaining)
+  const hi = text.slice(0, -2)
+  if (remaining === 0n) {
+    const next = millisecondAt(anchor + nov)
+    return { hi, d1: 0, d0: 0, dir: 0, frac: 0, text, next, nextNov: next }
+  }
+  const absR = remaining > 0n ? remaining : -remaining
+  const d0 = Number(absR & 15n)
+  const d1 = Number((absR >> 4n) & 15n)
+  const dir = remaining > 0n ? -1 : 1
+  const novStart = remaining > 0n ? anchor - (remaining << 144n) : anchor + (absR << 144n)
+  const frac = Number(nowTicks - novStart) / Number(nov)
+  const next = remaining > 0n
+    ? (remaining >= 0x100n
+        ? millisecondAt(anchor - (((remaining & ~0xFFn) - 1n) << 144n))
+        : millisecondAt(anchor))
+    : millisecondAt(anchor + (((absR & ~0xFFn) + 0x100n) << 144n))
+  return {
+    hi, d1, d0, dir, frac, text, next,
+    nextNov: millisecondAt(anchor - ((remaining - 1n) << 144n)),
   }
 }
 

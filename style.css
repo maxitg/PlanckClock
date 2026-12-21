@@ -81,6 +81,7 @@ a:hover, .text-link:hover { color: white; }
   position: absolute;
   inset: 0;
   z-index: -1;
+  transform: translateZ(0);
   background:
     linear-gradient(to bottom, #01050a5c, transparent 40%, transparent 88%, var(--bg)),
     url("./assets/night.webp") center bottom / 100% 100% no-repeat;
@@ -142,8 +143,13 @@ nav button:hover, .github:hover { color: var(--mint); }
 #clock {
   width: min(85%, 1160px);
   margin: clamp(32px, 2.7vw, 48px) auto 0;
-  filter: drop-shadow(0 0 14px #9bd6e026);
+  contain: layout style;
 }
+#clock .group {
+  filter: drop-shadow(0 0 14px #9bd6e026);
+  contain: layout style;
+}
+#clock .group:last-child { will-change: transform; }
 #clock.padded { --doz-width: 144fr; }
 #clock.padded .group:first-child span { width: 68.06%; }
 .compact #clock { grid-template-columns: repeat(2, 1fr); width: min(90%, 720px); }
@@ -165,7 +171,25 @@ nav button:hover, .github:hover { color: var(--mint); }
   grid-template-columns: repeat(9, 1fr);
 }
 .fraction { display: flex; align-items: center; }
-.fraction canvas { width: 73.86%; }
+.fraction canvas, .fstrip, .fgroup { display: block; width: 73.86%; }
+.fstrip { height: auto; }
+.fgroup { position: relative; aspect-ratio: 260 / 80; contain: strict; }
+.fcell { position: absolute; top: 0; height: 100%; isolation: isolate; contain: strict; }
+.flayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  mix-blend-mode: plus-lighter;
+  will-change: opacity;
+}
+.fstatic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .fraction svg { width: 26.14%; }
 .group svg { display: block; width: 100%; overflow: visible; }
 .numeral {
@@ -237,6 +261,8 @@ h3 { font-size: 17px; letter-spacing: -.25px; }
   background: #0b1119;
   overflow: hidden;
   margin-top: 18px;
+  contain: layout style paint;
+  transform: translateZ(0);
 }
 .empty { justify-content: center; gap: 18px; padding: 22px 16px; }
 .calendar { width: 84px; color: var(--mint); flex-shrink: 0; }
@@ -253,7 +279,7 @@ h3 { font-size: 17px; letter-spacing: -.25px; }
 #retry-light { color: var(--mint); padding: 6px; }
 #light[aria-pressed="true"] { color: var(--mint); border-color: #8deedb75; }
 button:disabled { opacity: .55; cursor: default; }
-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; white-space: nowrap; }
 th, td { padding: 0 8px; }
 th:first-child, td:first-child { padding-left: 17px; }
 th:last-child, td:last-child { padding-right: 13px; }
@@ -285,12 +311,43 @@ td {
 .gregorian .event td { height: 58px; }
 .to-start, .active .to-end { color: var(--mint); }
 .past td, .past .event-name, .past time, .active .to-start { color: #8e9daa; }
-.active { background: #0e292c; box-shadow: inset 3px 0 var(--mint); }
+.active { background: #0e292c; }
+.active td:first-child { box-shadow: inset 3px 0 var(--mint); }
+.cd { display: inline-flex; align-items: center; height: 20px; line-height: 20px; }
+.cd-win {
+  display: inline-block;
+  width: 1ch;
+  height: 20px;
+  line-height: 20px;
+  overflow: hidden;
+  contain: strict;
+}
+.cd-reel {
+  display: block;
+  will-change: transform;
+}
+.cd-reel::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A A\A B\A C\A D\A E\A F";
+  white-space: pre;
+  display: block;
+  line-height: 20px;
+}
 .progress { font-size: 13px; color: var(--muted); }
-progress { appearance: none; display: block; width: 52px; height: 3px; margin-top: 2px; background: #33434c; border: none; }
-progress::-webkit-progress-bar { background: #33434c; }
-progress::-webkit-progress-value { background: var(--mint); }
-progress::-moz-progress-bar { background: var(--mint); }
+.progress > span { display: inline-flex; align-items: center; height: 20px; line-height: 20px; }
+.bar {
+  width: 52px;
+  height: 3px;
+  margin-top: 2px;
+  background: #33434c;
+  overflow: hidden;
+  contain: strict;
+}
+.bar-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--mint);
+  transform-origin: left center;
+}
 .row-tools { text-align: right; }
 .row-tools .square, .detail-tools .square { width: 33px; height: 38px; }
 .row-tools .icon, .detail-tools .icon { width: 16px; }

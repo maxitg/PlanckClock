@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { calibration, countAt, hexAt, wallTime, localInput, parseLocal, countdown, nextNov, duration, parseIpt, eventStamp } from '../clock.js'
+import { calibration, countAt, hexAt, wallTime, localInput, parseLocal, countdown, countdownBlock, eventAnchor, nextNov, novMs, duration, parseIpt, eventStamp } from '../clock.js'
 import { decodeEvents, mergeEvents, progressAt } from '../events.js'
 
 test('v1 matches the published decimal formula down to the last interval', () => {
@@ -154,4 +154,41 @@ test('event imports preserve existing events and skip repeats', () => {
   assert.deepEqual(merged[0], event)
   assert.notEqual(merged[1].id, event.id)
   assert.deepEqual(mergeEvents(merged, [event, newer]), merged)
+})
+
+test('countdownBlock schedules prefix boundaries and reel phase across sign and block rollovers', () => {
+  const targets = [parseIpt(':70', now), parseIpt(':70', now) + 319, -14829340001]
+  for (const target of targets) {
+    const anchor = eventAnchor(target)
+    for (const startMs of [
+      target - Math.round(258 * novMs),
+      target - Math.round(3 * novMs),
+      target + Math.round(254 * novMs),
+    ]) {
+      let blockAt = startMs
+      let blk = countdownBlock(countAt(blockAt), anchor)
+      for (let dt = 0; dt < 5000; dt += 37) {
+        const ms = startMs + dt
+        if (ms >= blk.next) {
+          blockAt = ms
+          blk = countdownBlock(countAt(blockAt), anchor)
+        }
+        const expected = countdown(ms, target).text
+        const elapsed = ms - blockAt
+        let d1 = 0, d0 = 0
+        if (blk.dir !== 0) {
+          const k0 = blk.dir < 0 ? 15 - blk.d0 : blk.d0
+          const k1 = blk.dir < 0 ? 15 - blk.d1 : blk.d1
+          const s0 = Math.floor((((k0 + blk.frac) * novMs + elapsed) % (16 * novMs)) / novMs) & 15
+          const s1 = Math.floor((((k1 * 16 + k0 + blk.frac) * novMs + elapsed) % (256 * novMs)) / (16 * novMs)) & 15
+          d0 = blk.dir < 0 ? 15 - s0 : s0
+          d1 = blk.dir < 0 ? 15 - s1 : s1
+        }
+        const actual = blk.hi + d1.toString(16).toUpperCase() + d0.toString(16).toUpperCase()
+        if (actual !== expected) {
+          assert.ok(actual === countdown(ms - 1, target).text || actual === countdown(ms + 1, target).text)
+        }
+      }
+    }
+  }
 })

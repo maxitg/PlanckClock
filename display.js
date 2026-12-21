@@ -1,4 +1,4 @@
-import { places, wallTime } from './clock.js'
+import { novMs, places, wallTime } from './clock.js'
 
 export function clockCaption(compact, fine) {
   if (compact) return fine ? 'Counting Planck intervals' : ''
@@ -80,6 +80,7 @@ export function makeDisplay(container) {
   let previous = ''
   let previousMode
   let previousCompact = false
+  let previousLabel = ''
   return (hex, mode, compact) => {
     const visible = hex.slice(0, 16)
     if (compact !== previousCompact) {
@@ -105,7 +106,10 @@ export function makeDisplay(container) {
       previousMode = mode
     }
     const label = wallTime(hex, compact)
-    if (label !== container.getAttribute('aria-label')) container.setAttribute('aria-label', label)
+    if (label !== previousLabel) {
+      previousLabel = label
+      container.setAttribute('aria-label', label)
+    }
   }
 }
 
@@ -131,7 +135,100 @@ export function exposure(from, to, step) {
   })
 }
 
-export function makeFractions(container) {
+const cellW = 60
+const cellH = 80
+
+// Exact exposure trapezoid keyframes over one 16-digit cycle `period = 16 * stepMs`
+// for a trailing frame window of length `frameMs`.
+// Returns `{ baseOpacity, keyframes }` where `baseOpacity` is the constant
+// equal-weight contribution from complete cycles (`16 * k * stepMs / frameMs`)
+// and `keyframes` gives digit 0's partial-cycle opacity vs cycle phase in [0, 1].
+export function exposureKeyframes(stepMs, frameMs) {
+  if (!(stepMs > 0) || !(frameMs > 0)) throw new RangeError('Expected positive durations')
+  const period = 16 * stepMs
+  const fullCycles = Math.floor(frameMs / period)
+  const baseOpacity = (fullCycles * period) / frameMs
+  const r = frameMs - fullCycles * period
+  if (r <= 1e-12) return { baseOpacity: 1, keyframes: null }
+  const maxW = Math.min(stepMs, r) / frameMs
+  if (r <= stepMs) {
+    return {
+      baseOpacity,
+      keyframes: [
+        { offset: 0, opacity: 0 },
+        { offset: r / period, opacity: maxW },
+        { offset: stepMs / period, opacity: maxW },
+        { offset: (stepMs + r) / period, opacity: 0 },
+        { offset: 1, opacity: 0 },
+      ],
+    }
+  }
+  if (stepMs + r <= period) {
+    return {
+      baseOpacity,
+      keyframes: [
+        { offset: 0, opacity: 0 },
+        { offset: stepMs / period, opacity: maxW },
+        { offset: r / period, opacity: maxW },
+        { offset: (stepMs + r) / period, opacity: 0 },
+        { offset: 1, opacity: 0 },
+      ],
+    }
+  }
+  const wrap = stepMs + r - period
+  const wrapW = wrap / frameMs
+  return {
+    baseOpacity,
+    keyframes: [
+      { offset: 0, opacity: wrapW },
+      { offset: wrap / period, opacity: wrapW },
+      { offset: stepMs / period, opacity: maxW },
+      { offset: r / period, opacity: maxW },
+      { offset: 1, opacity: wrapW },
+    ],
+  }
+}
+
+function buildSpriteUrls(mode) {
+  const glyphCanvases = Array.from({ length: 16 }, (_, d) => {
+    const c = document.createElement('canvas')
+    c.width = cellW
+    c.height = cellH
+    const ctx = c.getContext('2d')
+    ctx.scale(2, 2)
+    ctx.lineJoin = ctx.lineCap = 'round'
+    ctx.strokeStyle = '#e0f8ff'
+    ctx.lineWidth = 3.8
+    ctx.stroke(new Path2D(glyph('0123456789ABCDEF'[d], mode)))
+    return c
+  })
+  const evenCell = document.createElement('canvas')
+  evenCell.width = cellW
+  evenCell.height = cellH
+  const ectx = evenCell.getContext('2d')
+  ectx.globalCompositeOperation = 'lighter'
+  ectx.globalAlpha = 1 / 16
+  for (let d = 0; d < 16; d++) ectx.drawImage(glyphCanvases[d], 0, 0)
+
+  const evenStrip = document.createElement('canvas')
+  evenStrip.width = 260
+  evenStrip.height = 80
+  const sctx = evenStrip.getContext('2d')
+  for (const x of [0, 64, 136, 200]) sctx.drawImage(evenCell, x, 0)
+
+  return {
+    glyphs: glyphCanvases.map(c => c.toDataURL()),
+    even: evenCell.toDataURL(),
+    evenStrip: evenStrip.toDataURL(),
+  }
+}
+
+export function supportsCompositedFractions() {
+  return typeof CSS !== 'undefined' && Boolean(CSS.supports?.('mix-blend-mode', 'plus-lighter')) &&
+    typeof Element !== 'undefined' && 'animate' in Element.prototype
+}
+
+function makeCanvasFractions(container) {
   container.innerHTML = places.slice(4).map((_, index) => `
     <div class="fraction">
       <canvas width="260" height="80"></canvas>
@@ -139,39 +236,161 @@ export function makeFractions(container) {
     </div>`).join('')
   const contexts = [...container.querySelectorAll('canvas')].map(canvas => {
     const ctx = canvas.getContext('2d')
-    ctx.scale(2, 2)
-    ctx.lineJoin = ctx.lineCap = 'round'
-    ctx.strokeStyle = '#e0f8ff'
-    ctx.lineWidth = 3.8
     ctx.globalCompositeOperation = 'lighter'
     return ctx
   })
+  const cellX = [0, 64, 136, 200]
   const steps = Array.from({ length: 36 }, (_, i) => 16n ** BigInt(35 - i))
   const previous = []
-  let paths, previousMode
-  return (from, to, mode) => {
-    if (to <= from) return
-    if (mode !== previousMode) {
-      previousMode = mode
-      previous.length = 0
-      paths = [...'0123456789ABCDEF'].map(d => new Path2D(glyph(d, mode)))
+  let tiles, evenTile, previousMode
+
+  function buildTiles(mode) {
+    const list = Array.from({ length: 16 }, (_, d) => {
+      const c = document.createElement('canvas')
+      c.width = cellW
+      c.height = cellH
+      const ctx = c.getContext('2d')
+      ctx.scale(2, 2)
+      ctx.lineJoin = ctx.lineCap = 'round'
+      ctx.strokeStyle = '#e0f8ff'
+      ctx.lineWidth = 3.8
+      ctx.stroke(new Path2D(glyph('0123456789ABCDEF'[d], mode)))
+      return c
+    })
+    const avg = document.createElement('canvas')
+    avg.width = cellW
+    avg.height = cellH
+    const actx = avg.getContext('2d')
+    actx.globalCompositeOperation = 'lighter'
+    actx.globalAlpha = 1 / 16
+    for (const tile of list) actx.drawImage(tile, 0, 0)
+    return { list, avg }
+  }
+
+  return {
+    composited: false,
+    draw(from, to, mode) {
+      if (to <= from) return
+      if (mode !== previousMode) {
+        previousMode = mode
+        previous.length = 0
+        ;({ list: tiles, avg: evenTile } = buildTiles(mode))
+      }
+      for (let i = 0; i < 36; i++) {
+        const step = steps[i]
+        const weights = to - from > step * 4096n ? even : exposure(from, to, step)
+        if (previous[i] === weights) continue
+        previous[i] = weights
+        const ctx = contexts[i >> 2]
+        const dx = cellX[i & 3]
+        ctx.clearRect(dx, 0, cellW, cellH)
+        if (weights === even) {
+          ctx.globalAlpha = 1
+          ctx.drawImage(evenTile, dx, 0)
+        } else {
+          for (let d = 0; d < 16; d++) {
+            if (!weights[d]) continue
+            ctx.globalAlpha = weights[d]
+            ctx.drawImage(tiles[d], dx, 0)
+          }
+        }
+      }
+    },
+    stop() {},
+    setMode() {},
+  }
+}
+
+export function makeFractions(container) {
+  if (!supportsCompositedFractions()) return makeCanvasFractions(container)
+  // Places 0, 1, 2 use compositor-driven WAAPI opacity animations over pre-rendered
+  // glyph layers with additive blending (`plus-lighter`), matching the exact frame
+  // exposure trapezoid with zero per-frame JS or canvas rasterization.
+  // Place 3 (`18.34 us/step`, <0.3/255 deviation at 60Hz) and places 4..35 use the
+  // pre-blended equal-weight average image.
+  const cellBoxes = [0, 64, 136, 200].map((x, idx) => {
+    const left = (x / 260 * 100).toFixed(4)
+    const width = (60 / 260 * 100).toFixed(4)
+    const imgs = idx < 3
+      ? Array.from({ length: 16 }, () => '<img class="flayer" alt="">').join('') + '<img class="flayer feven" alt="" hidden>'
+      : '<img class="fstatic" alt="">'
+    return `<div class="fcell" style="left:${left}%;width:${width}%">${imgs}</div>`
+  }).join('')
+  container.innerHTML = places.slice(4).map((_, index) => {
+    const body = index === 0
+      ? `<div class="fgroup">${cellBoxes}</div>`
+      : `<img class="fstrip" alt="" width="260" height="80">`
+    return `<div class="fraction">${body}<svg viewBox="0 0 46 40">${mark(index + 4, 24)}</svg></div>`
+  }).join('')
+
+  const cells = [...container.querySelectorAll('.fcell')].map(el => [...el.querySelectorAll('img')])
+  const strips = [...container.querySelectorAll('.fstrip')]
+  const cache = new Map()
+  const anims = []
+  let previousMode
+  let activeFrameMs = 0
+
+  function setMode(mode) {
+    if (mode === previousMode) return
+    previousMode = mode
+    let sprites = cache.get(mode)
+    if (!sprites) {
+      sprites = buildSpriteUrls(mode)
+      cache.set(mode, sprites)
     }
-    for (const [i, step] of steps.entries()) {
-      // A partial cycle contributes less than 1/4096 of the exposure here,
-      // far below one 8-bit alpha level. Reuse the blended glyph.
-      const weights = to - from > step * 4096n ? even : exposure(from, to, step)
-      if (previous[i] === weights) continue
-      previous[i] = weights
-      const ctx = contexts[Math.floor(i / 4)]
-      ctx.save()
-      ctx.translate([0, 32, 68, 100][i % 4], 0)
-      ctx.clearRect(0, 0, 30, 40)
-      weights.forEach((weight, digit) => {
-        if (!weight) return
-        ctx.globalAlpha = weight
-        ctx.stroke(paths[digit])
-      })
-      ctx.restore()
+    for (let i = 0; i < 3; i++) {
+      for (let d = 0; d < 16; d++) cells[i][d].src = sprites.glyphs[d]
+      cells[i][16].src = sprites.even
     }
+    cells[3][0].src = sprites.even
+    for (const strip of strips) strip.src = sprites.evenStrip
+  }
+
+  function stop() {
+    for (const anim of anims) anim.cancel()
+    anims.length = 0
+    activeFrameMs = 0
+  }
+
+  function start(count, mode, frameMs = 1000 / 60, timelineTime = document.timeline?.currentTime) {
+    setMode(mode)
+    stop()
+    activeFrameMs = frameMs
+    const periodMs0 = novMs
+    for (let i = 0; i < 3; i++) {
+      const periodMs = periodMs0 / (16 ** i)
+      const stepMs = periodMs / 16
+      const shift = BigInt(4 * (36 - i))
+      const periodMask = (1n << shift) - 1n
+      const phaseFraction = Number(count & periodMask) / Number(1n << shift)
+      const phaseMs = phaseFraction * periodMs
+      const { baseOpacity, keyframes } = exposureKeyframes(stepMs, frameMs)
+      const evenEl = cells[i][16]
+      evenEl.hidden = baseOpacity <= 0
+      if (baseOpacity > 0) evenEl.style.opacity = String(baseOpacity)
+      if (!keyframes) {
+        for (let d = 0; d < 16; d++) cells[i][d].style.opacity = '0'
+        continue
+      }
+      for (let d = 0; d < 16; d++) {
+        const startPhase = ((phaseMs - d * stepMs) % periodMs + periodMs) % periodMs
+        const anim = cells[i][d].animate(keyframes, {
+          duration: periodMs,
+          delay: -startPhase,
+          iterations: Infinity,
+          easing: 'linear',
+        })
+        if (typeof timelineTime === 'number') anim.startTime = timelineTime
+        anims.push(anim)
+      }
+    }
+  }
+
+  return {
+    composited: true,
+    start,
+    setMode,
+    stop,
+    get frameMs() { return activeFrameMs },
   }
 }
