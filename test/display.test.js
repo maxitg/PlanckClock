@@ -1,7 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { exposure } from '../display.js'
+import { clockCaption, exposure } from '../display.js'
 import { countAt } from '../clock.js'
+
+test('only complete readings name the Big Bang, and fine readings name the unit', () => {
+  assert.equal(clockCaption(true, false), '')
+  assert.equal(clockCaption(false, false), 'Time since the Big Bang')
+  assert.equal(clockCaption(false, true), 'Planck intervals since the Big Bang')
+  assert.equal(clockCaption(true, true), 'Counting Planck intervals')
+})
 
 test('glyph weights match direct enumeration across wraps and uneven partial cycles', () => {
   for (const [from, to, step] of [[9,11,10],[0,10,10],[155,176,10],[311,3918,13],[40,56,1]]) {

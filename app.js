@@ -1,5 +1,5 @@
 import { calibration, countAtMicros, hexAt, nextNov } from './clock.js'
-import { makeDisplay, makeFractions, numeralKey } from './display.js'
+import { clockCaption, makeDisplay, makeFractions, numeralKey } from './display.js'
 import { setupEvents } from './events.js'
 
 const byId = id => document.getElementById(id)
@@ -77,8 +77,12 @@ function applySettings() {
   for (const key of ['compact', 'accent', 'gregorian']) {
     document.body.classList.toggle(key, byId(key).checked)
   }
+  const fine = byId('fine').checked
+  const caption = byId('clock-caption')
+  caption.textContent = clockCaption(byId('compact').checked, fine)
+  caption.hidden = !caption.textContent
   document.querySelector('.earth').hidden = !byId('gregorian').checked
-  byId('fractions').hidden = !byId('fine').checked
+  byId('fractions').hidden = !fine
   sync()
 }
 

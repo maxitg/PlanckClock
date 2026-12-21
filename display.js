@@ -1,5 +1,10 @@
 import { places, wallTime } from './clock.js'
 
+export function clockCaption(compact, fine) {
+  if (compact) return fine ? 'Counting Planck intervals' : ''
+  return fine ? 'Planck intervals since the Big Bang' : 'Time since the Big Bang'
+}
+
 // Monoline drawings from Sixteen digits on the Planck clock (30 × 40 cells).
 // The six extra digits follow Michael De Vlieger’s Hexadecimal Argam.
 const argam = {

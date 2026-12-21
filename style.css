@@ -126,7 +126,8 @@ nav button:hover, .github:hover { color: var(--mint); }
   letter-spacing: .23em;
   color: #b4d7d7;
 }
-.light {
+.eyebrow::before {
+  content: "";
   width: 7px;
   height: 7px;
   border-radius: 50%;

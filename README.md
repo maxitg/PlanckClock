@@ -60,6 +60,8 @@ Neither uncertainty improved by a factor of ten in this comparison. Keep v1 unti
 
 ## Development
 
-Serve the repository root over HTTP, for example with `python3 -m http.server 8000`, then open [localhost:8000](http://localhost:8000/). Run `node --test` with Node.js 22 or later. No package installation or build step is needed.
+Serve the repository root over HTTP, for example with `python3 -m http.server 8000`, then open [localhost:8000](http://localhost:8000/). Run `npm test` with Node.js 22 or later. No package installation or build step is needed.
+
+[GitHub Actions](https://github.com/maxitg/PlanckClock/actions/workflows/ci.yml) runs the same test suite on Node.js 22, 24 and 26 for pushes and pull requests.
 
 GitHub Pages serves the root of `master`. All assets use relative paths. The [Astronomy Engine module](vendor/README.md) loads on demand for civil light. The site uses [Michael De Vlieger’s Hexadecimal Argam](https://www.vincico.com/arqam/arqamexample20090611.pdf) as drawn for *Sixteen digits on the Planck clock*, [Manrope](assets/manrope-OFL.txt) under the SIL Open Font License, and a generated night landscape.
