@@ -25,7 +25,9 @@ Switch between Argam numerals and A–F or open **Reading guide**. Copying gives
 
 ## Events
 
-Choose **Add event** to insert a row. Enter a start and optional end in IPT or local Gregorian time. Switch formats to check the conversion, including Gregorian seconds. Click an event name to see both dates, with editing controls in the expanded row on small screens. The table uses A–F for easy transcription. Durations use hexadecimal decs and novs, and progress is the hexadecimal fraction elapsed.
+Choose **Add event** to insert a row. Enter a start and optional end in IPT or local Gregorian time. Switch formats to check the conversion, including Gregorian seconds. Click an event name to see both dates, with editing controls in the expanded row on small screens. Durations use hexadecimal decs and novs, and progress is the hexadecimal fraction elapsed.
+
+The numeral switch applies to every IPT reading, including events. In Argam mode, type A–F or a–f to see the corresponding digits in the time fields. You can switch numerals mid-edit. Copy and paste still use plain hexadecimal text.
 
 A mark fixes the places of the digits around it. The editor picks the nearest matching interval relative to when the row opened, breaking ties toward the future, then uses the beginning of that interval. For example, around `9544:5B00`, both `44:70` and `:70` select `9544:7000`. Add more leading digits to disambiguate distant dates. The editor accepts ∷, ∵, : and ·, a period for ·, and optional IPT or IPTv1 suffixes. You can enter up to two digits after · within the millisecond resolution of saved dates.
 
@@ -61,6 +63,8 @@ Neither uncertainty improved by a factor of ten in this comparison. Keep v1 unti
 ## Development
 
 Serve the repository root over HTTP, for example with `python3 -m http.server 8000`, then open [localhost:8000](http://localhost:8000/). Run `npm test` with Node.js 22 or later. No package installation or build step is needed.
+
+If you change the Argam drawings in [display.js](display.js), run `uv run tools/argam.py` to regenerate [the web font](assets/argam.woff2) used for text and inputs.
 
 [GitHub Actions](https://github.com/maxitg/PlanckClock/actions/workflows/ci.yml) runs the same test suite on Node.js 22, 24 and 26 for pushes and pull requests.
 

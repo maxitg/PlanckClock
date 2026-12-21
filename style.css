@@ -5,6 +5,12 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "IPT Argam";
+  src: url("./assets/argam.woff2") format("woff2");
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --bg: #05090e;
@@ -306,6 +312,7 @@ td {
 .event-name .icon { width: 15px; color: var(--muted); }
 .event-name[aria-expanded="true"] .icon { transform: rotate(180deg); }
 .event time { color: #eff6fa; }
+.argam .ipt { font-family: "IPT Argam", var(--mono); font-weight: 400; }
 .event small { display: none; font: 500 11px/1.65 Manrope, sans-serif; color: var(--muted); }
 .gregorian .event small { display: block; }
 .gregorian .event td { height: 58px; }
@@ -370,7 +377,7 @@ td {
 }
 #event-form .actions { gap: 7px; }
 #event-form label { min-width: 0; margin: 0; color: var(--body); font-size: 12px; }
-#event-form input { height: 42px; margin-top: 6px; font: 14px var(--mono); }
+.editing input { height: 42px; margin-top: 6px; font: 14px var(--mono); }
 /* Safari uses inline-flex to center the native date and time fields. */
 #event-form input[type="datetime-local"] { display: revert; }
 #event-form #name { font-family: Manrope, sans-serif; }

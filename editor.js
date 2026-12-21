@@ -1,4 +1,5 @@
 import { eventStamp, hexAt, localInput, parseIpt, parseLocal, wallTime } from './clock.js'
+import { iptText } from './display.js'
 
 export const localDateTime = new Intl.DateTimeFormat('en-US', {
   day: 'numeric', month: 'short', year: 'numeric',
@@ -27,7 +28,7 @@ export function eventEditor(event, save, cancel) {
   function validate() {
     const [start, end] = fields.map(read)
     const invalid = format === 'ipt'
-      ? 'Use a place mark and hexadecimal digits, for example 44:70 or :70.'
+      ? 'Use a place mark and hexadecimal digits.'
       : 'Choose a valid local time.'
     const needsEnd = fields[1].value && end === null
     const reversed = start !== null && end !== null && end <= start
@@ -35,13 +36,21 @@ export function eventEditor(event, save, cancel) {
     fields[1].setCustomValidity(needsEnd ? invalid : reversed ? 'End must be after start.' : '')
     name.setCustomValidity(name.value && !name.value.trim() ? 'Enter an event name.' : '')
     const error = fields.find(field => field.validity.customError)
-    const describe = ms => eventStamp(ms) + ' IPT · ' + localDateTime.format(ms)
     preview.classList.toggle('invalid', Boolean(error))
-    if (error) preview.textContent = error.validationMessage
-    else if (start === null) preview.textContent = format === 'ipt'
-      ? 'Include a place mark. Short readings use the nearest occurrence.'
-      : 'Enter local time including seconds (' + localDateTime.resolvedOptions().timeZone + ').'
-    else preview.textContent = [start, end].filter(ms => ms !== null).map(describe).join(' → ')
+    if (error) {
+      preview.textContent = error.validationMessage
+      if (format === 'ipt' && !reversed) {
+        preview.append(' Try ', iptText('44:70'), ' or ', iptText(':70'), '.')
+      }
+    } else if (start === null) {
+      preview.textContent = format === 'ipt'
+        ? 'Type 0–9 or A–F and include a place mark. Short readings use the nearest occurrence.'
+        : 'Enter local time including seconds (' + localDateTime.resolvedOptions().timeZone + ').'
+    } else {
+      const describe = ms => [iptText(eventStamp(ms)), ' IPT · ' + localDateTime.format(ms)]
+      preview.replaceChildren(...describe(start))
+      if (end !== null) preview.append(' → ', ...describe(end))
+    }
     return { start, end }
   }
 
@@ -51,6 +60,7 @@ export function eventEditor(event, save, cancel) {
     fields.forEach((field, index) => {
       const ms = instants[index]
       field.type = next === 'ipt' ? 'text' : 'datetime-local'
+      field.classList.toggle('ipt', next === 'ipt')
       field.step = '1'
       field.min = '0001-01-01T00:00'
       field.max = '9999-12-31T23:59:59'

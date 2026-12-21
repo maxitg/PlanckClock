@@ -7,7 +7,7 @@ export function clockCaption(compact, fine) {
 
 // Monoline drawings from Sixteen digits on the Planck clock (30 × 40 cells).
 // The six extra digits follow Michael De Vlieger’s Hexadecimal Argam.
-const argam = {
+export const argam = {
   0: "M15 3C2 3 2 37 15 37S28 3 15 3Z",
   1: "M7 10L16 3V37M7 37H25",
   2: "M5 11C8 -2 28 1 24 15C23 19 19 23 5 37H25",
@@ -35,12 +35,20 @@ const letters = {
   F: 'M25 3H6V37M6 19H22',
 }
 
-const dots = [
+export const dots = [
   [[-6, -6], [6, -6], [-6, 6], [6, 6]],
   [[-6, -6], [6, -6], [0, 6]],
   [[0, -6], [0, 6]],
   [[0, 0]],
 ]
+
+// Keep readings as selectable hex text. Only these runs use the Argam font.
+export function iptText(text) {
+  const span = document.createElement('span')
+  span.className = 'ipt'
+  span.textContent = text
+  return span
+}
 
 function mark(group, x = 154) {
   if (group === 12) return ''

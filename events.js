@@ -1,4 +1,5 @@
 import { countAt, countdownBlock, duration, eventAnchor, eventStamp, hexAt, novMs, wallTime } from './clock.js'
+import { iptText } from './display.js'
 import { eventEditor, localDateTime } from './editor.js'
 import { setupLight } from './light.js'
 
@@ -48,6 +49,7 @@ function stamp(cell, ms) {
   }
   const local = localDateTime.format(ms)
   const time = document.createElement('time')
+  time.className = 'ipt'
   time.dateTime = new Date(ms).toISOString()
   time.textContent = eventStamp(ms)
   time.title = local
@@ -56,7 +58,7 @@ function stamp(cell, ms) {
   cell.append(time, small)
 }
 
-function addDetails(event, row) {
+function addDetails(event, row, durationText) {
   const details = document.createElement('tr')
   details.className = 'details'
   const cell = details.insertCell()
@@ -64,13 +66,16 @@ function addDetails(event, row) {
   for (const [label, ms] of [['Start', event.start], ['End', event.end]]) {
     if (ms === null) continue
     const p = document.createElement('p')
-    p.textContent = label + '  ' + wallTime(hexAt(ms)) + ' IPT · ' + localDateTime.format(ms)
+    p.append(label + '  ', iptText(wallTime(hexAt(ms))), ' IPT · ' + localDateTime.format(ms))
     cell.append(p)
   }
+  let summary = null
   if (event.end !== null) {
-    const summary = document.createElement('div')
-    summary.className = 'summary'
-    cell.append(summary)
+    const line = document.createElement('div')
+    line.className = 'summary'
+    summary = { untilEnd: iptText(''), progress: document.createElement('span') }
+    line.append('Until end ', summary.untilEnd, ' · Duration ', iptText(durationText), ' · ', summary.progress)
+    cell.append(line)
   }
   if (!event.solar) {
     const tools = document.createElement('div')
@@ -78,7 +83,7 @@ function addDetails(event, row) {
     for (const button of row.querySelectorAll('.row-tools button')) tools.append(button.cloneNode(true))
     cell.append(tools)
   }
-  return details
+  return { details, summary }
 }
 
 const reelUp = [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,-100%,0)' }]
@@ -125,7 +130,7 @@ function makeReelDigit() {
 
 function makeCountdownDisplay(cell) {
   const wrap = document.createElement('span')
-  wrap.className = 'cd'
+  wrap.className = 'cd ipt'
   const hiText = document.createTextNode('')
   const d1 = makeReelDigit()
   const d0 = makeReelDigit()
@@ -162,13 +167,13 @@ function makeRow(event, edit, remove, onExpand) {
   name.title = event.name
   stamp(row.querySelector('.start'), event.start)
   stamp(row.querySelector('.end'), event.end)
-  const span = event.end === null ? '—' : duration(event.start, event.end)
-  row.querySelector('.duration').textContent = span
+  const durationText = event.end === null ? '—' : duration(event.start, event.end)
+  row.querySelector('.duration').textContent = durationText
   if (event.solar) {
     row.classList.add('solar')
     row.querySelector('.row-tools').innerHTML = '<svg class="icon" aria-label="Civil light"><use href="#sun"/></svg>'
   }
-  const details = addDetails(event, row)
+  const { details, summary } = addDetails(event, row, durationText)
   details.hidden = true
   if (!event.solar) {
     for (const part of [row, details]) {
@@ -193,7 +198,6 @@ function makeRow(event, edit, remove, onExpand) {
   }
   const bar = row.querySelector('.bar')
   const barFill = bar.firstElementChild
-  const summary = details.querySelector('.summary')
   const startAnchor = eventAnchor(event.start)
   const endAnchor = event.end === null ? null : eventAnchor(event.end)
   const rangeMs = event.end === null ? 0 : event.end - event.start
@@ -265,6 +269,8 @@ function makeRow(event, edit, remove, onExpand) {
     if (active !== prevActive) {
       prevActive = active
       row.classList.toggle('active', active)
+      fracContainer.classList.toggle('ipt', active)
+      summary?.progress.classList.toggle('ipt', active)
       bar.hidden = !active
     }
     if (endAnchor !== null && (needProg || stateChanged)) {
@@ -320,7 +326,8 @@ function makeRow(event, edit, remove, onExpand) {
     }
     if (summary && !details.hidden) {
       endBlock ??= countdownBlock(nowTicks, endAnchor)
-      summary.textContent = 'Until end ' + endBlock.text + ' · Duration ' + span + ' · ' + progressAt(event, now)
+      summary.untilEnd.textContent = endBlock.text
+      summary.progress.textContent = progressAt(event, now)
       nextSummary = Math.max(now + 1, endBlock.nextNov)
     } else {
       nextSummary = Infinity

@@ -1,5 +1,5 @@
 import { calibration, countAtMicros, hexAt, nextNov } from './clock.js'
-import { clockCaption, makeDisplay, makeFractions, numeralKey } from './display.js'
+import { clockCaption, iptText, makeDisplay, makeFractions, numeralKey } from './display.js'
 import { setupEvents } from './events.js'
 
 const byId = id => document.getElementById(id)
@@ -125,6 +125,7 @@ function sync() {
 
 function applySettings() {
   for (const option of modes) option.setAttribute('aria-pressed', option.dataset.mode === mode)
+  document.body.classList.toggle('argam', mode === 'argam')
   compact = byId('compact').checked
   gregorian = byId('gregorian').checked
   const wasFine = fine
@@ -195,7 +196,7 @@ byId('copy-reading').onclick = async () => {
     feedback.textContent = 'Copied to clipboard'
     feedback.messageTimer = setTimeout(() => { feedback.textContent = '' }, 2500)
   } catch {
-    feedback.textContent = text
+    feedback.replaceChildren(iptText(text))
   }
 }
 

@@ -141,16 +141,16 @@
     <h3>Four place marks</h3>
     <p>Each mark tells you how often the digit before it ticks.</p>
     <dl class="places">
-      <dt><b>∷</b> doz</dt><dd>10.72 million years</dd>
-      <dt><b>∵</b> und</dt><dd>163.63 years</dd>
-      <dt><b>:</b> dec</dt><dd>21 hours 53 minutes</dd>
-      <dt><b>·</b> nov</dt><dd>1.202 seconds</dd>
+      <dt><b class="ipt">∷</b> doz</dt><dd>10.72 million years</dd>
+      <dt><b class="ipt">∵</b> und</dt><dd>163.63 years</dd>
+      <dt><b class="ipt">:</b> dec</dt><dd>21 hours 53 minutes</dd>
+      <dt><b class="ipt">·</b> nov</dt><dd>1.202 seconds</dd>
     </dl>
-    <p>Try the two digits on either side of the colon. In <strong>01:8C</strong>, 01 gives the day and 8C picks a slot about five minutes long.</p>
+    <p>Try the two digits on either side of the colon. In <strong class="ipt">01:8C</strong>, <span class="ipt">01</span> gives the day and <span class="ipt">8C</span> picks a slot about five minutes long.</p>
     <h3>Entering events</h3>
-    <p>Use 0–9 and A–F. Include a place mark, such as <strong>44:70</strong>, <strong>:70</strong> or <strong>DE·3</strong>. Use a middle dot or period before fractions. You can add IPT or IPTv1.</p>
+    <p>Use the 0–9 and A–F keys. In Argam mode, the time fields show Argam digits as you type. Include a place mark, as in <strong class="ipt">44:70</strong>, <strong class="ipt">:70</strong> or <strong class="ipt">DE·3</strong>. Use a middle dot or period before fractions. You can add IPT or IPTv1.</p>
     <p>The clock finds the interval nearest to when you opened the row and uses its start. Check the preview before saving. Include more digits on the left to pick a different occurrence.</p>
-    <p>Durations and countdowns show hexadecimal decs and novs. Each countdown ticks relative to its own event. Zero begins at the event, and a minus sign counts whole novs since then. Progress shows the fraction elapsed in hexadecimal, so .800 means halfway.</p>
+    <p>Durations and countdowns show hexadecimal decs and novs. Each countdown ticks relative to its own event. Zero begins at the event, and a minus sign counts whole novs since then. Progress shows the fraction elapsed in hexadecimal, so <span class="ipt">.800</span> means halfway.</p>
     <h3>Display options</h3>
     <p>Compact shows just decs and novs. The same reading repeats about every 164 years, and its digits depend on the clock version.</p>
     <p>Highlight human scale brightens the four digits around the colon. Gregorian time adds local dates. Below the nov, the clock blends each numeral by how long it appeared during a frame. Each line below a mark shifts it sixteen places to the right.</p>
@@ -211,7 +211,7 @@
     <tr class="event">
       <td><button class="event-name" aria-expanded="false"><svg class="icon"><use href="#down"/></svg><span></span></button></td>
       <td class="start"></td><td class="to-start"></td>
-      <td class="end"></td><td class="to-end"></td><td class="duration"></td>
+      <td class="end"></td><td class="to-end"></td><td class="duration ipt"></td>
       <td class="progress"><span></span><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="1" hidden><div class="bar-fill"></div></div></td>
       <td class="row-tools">
         <button class="edit square" aria-label="Edit event" title="Edit event"><svg class="icon"><use href="#edit"/></svg></button>
@@ -224,8 +224,8 @@
       <td colspan="8">
         <form id="event-form">
           <label>Event name<input id="name" required maxlength="100" autocomplete="off" placeholder="Event name"></label>
-          <label>Start<input id="start" required autocomplete="off"></label>
-          <label>End (optional)<input id="end" autocomplete="off"></label>
+          <label>Start<input id="start" required autocomplete="off" spellcheck="false" autocorrect="off"></label>
+          <label>End (optional)<input id="end" autocomplete="off" spellcheck="false" autocorrect="off"></label>
           <div class="switch" role="group" aria-label="Input format">
             <button type="button" data-input="ipt">IPT</button>
             <button type="button" data-input="local">Gregorian</button>
