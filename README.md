@@ -1,8 +1,8 @@
-# [Interplanetary Time (IPT)](https://maxitg.github.io/PlanckClock/)
+# [Interplanetary Time (IPT)](https://planckclock.org/)
 
 Interplanetary Time, formerly Planck Clock, counts Planck intervals since the Big Bang in hexadecimal.
 
-[![Interplanetary Time above a mountain skyline with an example event board](READMEImages/clock.webp)](https://maxitg.github.io/PlanckClock/)
+[![Interplanetary Time above a mountain skyline with an example event board](READMEImages/clock.webp)](https://planckclock.org/)
 
 ## Reading the clock
 
