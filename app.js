@@ -17,7 +17,7 @@ function preference(key, value) {
   } catch { /* Display preferences also work in memory. */ }
 }
 
-const phone = matchMedia('(max-width: 650px)')
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const modes = document.querySelectorAll('[data-mode]')
 let mode = preference('numerals') === 'hex' ? 'hex' : 'argam'
 let fractions, frame, timer, lastSecond
@@ -159,16 +159,16 @@ for (const button of modes) {
 for (const input of document.querySelectorAll('#settings input')) {
   const saved = preference(input.id)
   input.checked = saved === null || saved === undefined
-    ? input.id === 'compact' && phone.matches
+    ? input.id === 'fine' && !reducedMotion.matches
     : saved === 'true'
   input.onchange = () => {
     preference(input.id, input.checked)
     applySettings()
   }
 }
-phone.onchange = () => {
-  if (preference('compact') == null) {
-    byId('compact').checked = phone.matches
+reducedMotion.onchange = () => {
+  if (preference('fine') == null) {
+    byId('fine').checked = !reducedMotion.matches
     applySettings()
   }
 }

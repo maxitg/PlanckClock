@@ -47,7 +47,10 @@ export function eventEditor(event, save, cancel) {
         ? 'Type 0–9 or A–F and include a place mark. Short readings use the nearest occurrence.'
         : 'Enter local time including seconds (' + localDateTime.resolvedOptions().timeZone + ').'
     } else {
-      const describe = ms => [iptText(eventStamp(ms)), ' IPT · ' + localDateTime.format(ms)]
+      const describe = ms => {
+        const compact = eventStamp(ms, reference)
+        return [iptText(compact.includes('∵') ? wallTime(hexAt(ms)) : compact), ' IPT · ' + localDateTime.format(ms)]
+      }
       preview.replaceChildren(...describe(start))
       if (end !== null) preview.append(' → ', ...describe(end))
     }

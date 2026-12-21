@@ -143,11 +143,11 @@ nav button:hover, .github:hover { color: var(--mint); }
 }
 .reading {
   display: grid;
-  grid-template-columns: var(--doz-width, 176fr) repeat(3, 176fr);
+  grid-template-columns: var(--doz-width, 130fr) repeat(3, 176fr);
   gap: 26px 0;
 }
 #clock {
-  width: min(85%, 1160px);
+  width: min(85%, 1080px);
   margin: clamp(32px, 2.7vw, 48px) auto 0;
   contain: layout style;
 }
@@ -156,16 +156,16 @@ nav button:hover, .github:hover { color: var(--mint); }
   contain: layout style;
 }
 #clock .group:last-child { will-change: transform; }
-#clock.padded { --doz-width: 144fr; }
-#clock.padded .group:first-child span { width: 68.06%; }
+#clock.padded { --doz-width: 98fr; }
 .compact #clock { grid-template-columns: repeat(2, 1fr); width: min(90%, 720px); }
 .compact #clock .group:nth-child(-n+2),
-.compact #clock .group:last-child .mark { display: none; }
-.compact #clock .group span { width: calc(100% * 130 / 154); }
+.compact #clock .group:nth-child(3) .mark { display: none; }
+.compact #clock .group span { width: calc(100% * 130 / 153); }
+.compact #clock .group:nth-child(3) span { margin-left: 0; }
 .compact #clock .group:last-child span { margin-left: auto; }
 .accent #clock .numeral { stroke: #a8b9c9; stroke-width: 3.05; }
-.accent #clock .group:nth-child(3) .numeral:nth-child(n+3),
-.accent #clock .group:nth-child(4) .numeral:nth-child(-n+2) {
+.accent #clock .group:nth-child(3) .numeral:nth-of-type(n+3),
+.accent #clock .group:nth-child(4) .numeral:nth-of-type(-n+2) {
   stroke: #fffefa;
   stroke-width: 3.85;
   filter: drop-shadow(0 0 3px #bdfff850);
@@ -177,7 +177,7 @@ nav button:hover, .github:hover { color: var(--mint); }
   grid-template-columns: repeat(9, 1fr);
 }
 .fraction { display: flex; align-items: center; }
-.fraction canvas, .fstrip, .fgroup { display: block; width: 73.86%; }
+.fraction canvas, .fstrip, .fgroup { display: block; width: 73.8636%; }
 .fstrip { height: auto; }
 .fgroup { position: relative; aspect-ratio: 260 / 80; contain: strict; }
 .fcell { position: absolute; top: 0; height: 100%; isolation: isolate; contain: strict; }
@@ -196,7 +196,7 @@ nav button:hover, .github:hover { color: var(--mint); }
   width: 100%;
   height: 100%;
 }
-.fraction svg { width: 26.14%; }
+.fraction svg { width: 26.1364%; overflow: visible; }
 .group svg { display: block; width: 100%; overflow: visible; }
 .numeral {
   stroke: #fafaf5;
@@ -208,14 +208,15 @@ nav button:hover, .github:hover { color: var(--mint); }
 .mark { color: var(--mint); fill: currentColor; }
 .group span {
   display: block;
-  width: 73.86%;
-  margin-top: 19px;
+  width: 73.8636%;
+  margin: 19px 0 0 auto;
   text-transform: uppercase;
   font: 500 13px/1.2 var(--mono);
   letter-spacing: .21em;
   color: #adbbc8;
   text-align: center;
 }
+#clock .group:first-child span { width: 100%; margin-left: 0; }
 .earth {
   gap: 10px;
   font-size: 15px;
@@ -514,7 +515,8 @@ input:focus { outline-offset: 1px; }
   .instrument { padding-top: 34px; }
   .eyebrow { font-size: 10px; gap: 10px; letter-spacing: .2em; }
   #clock { width: min(92%, 460px); grid-template-columns: repeat(2, 1fr); }
-  #clock.padded .group:first-child { width: 81.818%; justify-self: end; }
+  #clock .group:first-child { width: calc(100% * 130 / 176); justify-self: end; }
+  #clock.padded .group:first-child { width: calc(100% * 98 / 176); }
   .compact #clock { width: 91%; }
   .earth { margin-top: 26px; gap: 8px; font-size: 14px; }
   .tools { gap: 6px; margin-top: 28px; }
@@ -545,7 +547,8 @@ input:focus { outline-offset: 1px; }
   #event-form input { width: 100%; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
-  .zen:not(.compact) #clock { grid-template-columns: var(--doz-width, 176fr) repeat(3, 176fr); max-width: none; }
+  .zen:not(.compact) #clock { grid-template-columns: var(--doz-width, 130fr) repeat(3, 176fr); max-width: none; }
+  .zen:not(.compact) #clock .group:first-child,
   .zen:not(.compact) #clock.padded .group:first-child { width: 100%; }
   .zen #fractions { width: min(80%, 80vh); margin-top: 20px; }
 }

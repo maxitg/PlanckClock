@@ -34,14 +34,24 @@ export function wallTime(hex, compact = false) {
   return prefix + hex.slice(8, 12) + ':' + hex.slice(12, 16)
 }
 
-export function eventStamp(ms) {
-  return wallTime(hexAt(ms), true)
-}
-
 // Absolute positions between digits in the zero-padded 52-place register.
 const anchors = { '∷': 4, '∵': 8, ':': 12, '·': 16 }
 const hexPlace = digits => 1n << BigInt(4 * digits)
 const nov = hexPlace(36)
+const tridec = hexPlace(43)
+const halfUnd = hexPlace(44) / 2n
+
+export function eventStamp(ms, referenceMs = Date.now()) {
+  const count = countAt(ms)
+  const hex = count.toString(16).toUpperCase().padStart(52, '0')
+  const ref = countAt(referenceMs)
+  const delta = count > ref ? count - ref : ref - count
+  const sameUnd = count >> 176n === ref >> 176n
+  if (sameUnd ? delta >= halfUnd : delta >= tridec) {
+    return hex.slice(4, 8) + '∵' + hex.slice(8, 12)
+  }
+  return wallTime(hex, true)
+}
 
 export const novMs = Number((nov * calibration.ticksPerMsDenominator * 1_000_000n) / calibration.ticksPerMsNumerator) / 1_000_000
 

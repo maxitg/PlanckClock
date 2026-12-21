@@ -62,16 +62,30 @@ test('IPT shorthand restores a nearby prefix, respecting all embedded marks', ()
     '505::ead2∵95 44:7000', '∵95447000', '95447000•', '44:70 00.', '44:7000·0', '44:7000⋅0']) {
     assert.equal(parseIpt(input, now), target, input)
   }
-  assert.equal(eventStamp(target), '9544:7000')
-  assert.equal(eventStamp(target - 1), '9544:6FFF')
-  assert.equal(eventStamp(parseIpt('44:', now)), '9544:0000')
+  assert.equal(eventStamp(target, now), '9544:7000')
+  assert.equal(eventStamp(target - 1, now), '9544:6FFF')
+  assert.equal(eventStamp(parseIpt('44:', now), now), '9544:0000')
   assert.equal(hexAt(parseIpt('ED•3', now)).slice(14, 17), 'ED3')
-  assert.equal(eventStamp(parseIpt('3:59 ipt', now)), '9543:5900')
-  assert.equal(eventStamp(parseIpt('aB:cDeF', now)), '95AB:CDEF')
-  assert.equal(eventStamp(parseIpt(':01', parseIpt('44:FE', now))), '9545:0100')
-  assert.equal(eventStamp(parseIpt(':FE', parseIpt('44:02', now))), '9543:FE00')
-  assert.equal(eventStamp(parseIpt('00:01', parseIpt('95FF:FF', now))), '9600:0100')
+  assert.equal(eventStamp(parseIpt('3:59 ipt', now), now), '9543:5900')
+  assert.equal(eventStamp(parseIpt('aB:cDeF', now), now), '95AB:CDEF')
+  assert.equal(eventStamp(parseIpt(':01', parseIpt('44:FE', now)), now), '9545:0100')
+  assert.equal(eventStamp(parseIpt(':FE', parseIpt('44:02', now)), now), '9543:FE00')
+  assert.equal(eventStamp(parseIpt('00:01', parseIpt('95FF:FF', now)), now), '9600:0100')
   assert.ok(parseIpt(wallTime(hexAt(0)), 0) <= 0)
+})
+
+test('eventStamp switches to und∵dec for distant dates while preserving novs across nearby rollovers', () => {
+  assert.equal(eventStamp(Date.UTC(1970, 0, 1), now), '3C23:170F')
+  assert.equal(eventStamp(Date.UTC(2100, 0, 1), now), 'EAD3∵0785')
+  assert.equal(eventStamp(Date.UTC(1900, 0, 1), now), 'EAD1∵CE9F')
+  // Across the EAD2→EAD3 boundary, a nearby event keeps dec:nov precision,
+  // while an event in the same und more than half an und away shows und∵dec.
+  const lateEad2 = parseIpt('EAD2∵FFF8:0000', Date.UTC(2095, 0, 1))
+  const earlyEad3 = parseIpt('EAD3∵0002:8C00', lateEad2)
+  const earlyEad2 = parseIpt('EAD2∵0100:1234', Date.UTC(1932, 0, 1))
+  assert.equal(eventStamp(earlyEad3, lateEad2), '0002:8C00')
+  assert.equal(eventStamp(earlyEad2, lateEad2), 'EAD2∵0100')
+  assert.equal(eventStamp(parseIpt('EAD3∵0785', now), now), 'EAD3∵0785')
 })
 
 test('invalid, ambiguous and unrepresentable readings fail explicitly', () => {
@@ -120,7 +134,7 @@ test('intervals use a trailing nov mark only below one dec', () => {
   ]) {
     const end = parseIpt(stamp, now)
     const negative = end === start ? expected : '−' + expected
-    assert.equal(eventStamp(end), stamp)
+    assert.equal(eventStamp(end, now), stamp)
     assert.equal(duration(start, end), expected)
     assert.equal(duration(end, start), negative)
     assert.equal(countdown(start, end).text, expected)
@@ -132,7 +146,7 @@ test('copied readings omit the trailing mark and version, and round trip', () =>
   const hex = '0505EAD2954467B5'
   for (const [compact, expected] of [[true, '9544:67B5'], [false, '505∷EAD2∵9544:67B5']]) {
     assert.equal(wallTime(hex, compact), expected)
-    assert.equal(eventStamp(parseIpt(expected, now)), '9544:67B5')
+    assert.equal(eventStamp(parseIpt(expected, now), now), '9544:67B5')
   }
 })
 

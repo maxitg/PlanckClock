@@ -42,7 +42,7 @@ export function progressAt({ start, end }, now) {
   return '.' + fraction.toString(16).toUpperCase().padStart(3, '0')
 }
 
-function stamp(cell, ms) {
+function stamp(cell, ms, now) {
   if (ms === null) {
     cell.textContent = '—'
     return
@@ -51,7 +51,7 @@ function stamp(cell, ms) {
   const time = document.createElement('time')
   time.className = 'ipt'
   time.dateTime = new Date(ms).toISOString()
-  time.textContent = eventStamp(ms)
+  time.textContent = eventStamp(ms, now)
   time.title = local
   const small = document.createElement('small')
   small.textContent = local
@@ -176,13 +176,13 @@ function makeCountdownDisplay(cell) {
   }
 }
 
-function makeRow(event, edit, remove, onExpand) {
+function makeRow(event, now, edit, remove, onExpand) {
   const row = byId('item').content.firstElementChild.cloneNode(true)
   const name = row.querySelector('.event-name')
   name.querySelector('span').textContent = event.name
   name.title = event.name
-  stamp(row.querySelector('.start'), event.start)
-  stamp(row.querySelector('.end'), event.end)
+  stamp(row.querySelector('.start'), event.start, now)
+  stamp(row.querySelector('.end'), event.end, now)
   const durationText = event.end === null ? '—' : duration(event.start, event.end)
   const durationCell = row.querySelector('.duration')
   durationCell.textContent = durationText
@@ -472,7 +472,8 @@ export function setupEvents() {
     byId('export').hidden = !events.length
     byId('empty').hidden = sorted.length > 0
     table.hidden = sorted.length === 0
-    rows = sorted.map(event => makeRow(event, edit, remove, () => schedule(false)))
+    const now = Date.now()
+    rows = sorted.map(event => makeRow(event, now, edit, remove, () => schedule(false)))
     list.replaceChildren(...rows.flatMap(({ row, details }) => [row, details]))
     schedule(true)
   }

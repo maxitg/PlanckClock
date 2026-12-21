@@ -50,11 +50,11 @@ export function iptText(text) {
   return span
 }
 
-function mark(group, x = 154) {
-  if (group === 12) return ''
+function mark(group, x = 23) {
+  if (group < 0) return ''
   const pattern = dots[group % 4]
-  const circles = pattern.map(([x, y]) =>
-    `<circle cx="${x}" cy="${y}" r="${pattern.length === 1 ? 4 : 3.1}"/>`)
+  const circles = pattern.map(([cx, cy]) =>
+    `<circle cx="${cx}" cy="${cy}" r="${pattern.length === 1 ? 4 : 3.1}"/>`)
   const bars = ['M-10 14H10', 'M-10 19H10'].slice(0, Math.floor(group / 4))
   return `<g class="mark" transform="translate(${x} 20)">${circles.join('')}
     <path d="${bars.join(' ')}" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></g>`
@@ -73,12 +73,12 @@ function glyph(digit, mode) {
 }
 
 export function makeDisplay(container) {
-  // Crop the padding cell from the left edge, never a significant digit.
+  // Each separator precedes its group; doz has none because no higher digit is shown.
   container.innerHTML = places.slice(0, 4).map((name, index) => {
     return `<div class="group" aria-hidden="true">
-      <svg viewBox="0 0 176 40">
-        ${[0, 32, 68, 100].map(x => `<path class="numeral" transform="translate(${x})"/>`).join('')}
-        ${mark(index)}
+      <svg viewBox="${index ? '0 0 176 40' : '46 0 130 40'}">
+        ${[46, 78, 114, 146].map(x => `<path class="numeral" transform="translate(${x})"/>`).join('')}
+        ${mark(index - 1)}
       </svg>
       <span>${name}</span>
     </div>`
@@ -92,16 +92,16 @@ export function makeDisplay(container) {
   return (hex, mode, compact) => {
     const visible = hex.slice(0, 16)
     if (compact !== previousCompact) {
-      // Let the two halves meet at the colon, with 24 units of space
+      // Let the two halves meet at the colon, with 23 units of space
       // between it and each 130-unit run of digits.
-      dec.setAttribute('viewBox', compact ? '0 0 154 40' : '0 0 176 40')
-      nov.setAttribute('viewBox', compact ? '-24 0 154 40' : '0 0 176 40')
+      dec.setAttribute('viewBox', compact ? '46 0 153 40' : '0 0 176 40')
+      nov.setAttribute('viewBox', compact ? '23 0 153 40' : '0 0 176 40')
       previousCompact = compact
     }
     if (visible[0] !== previous[0]) {
       const padded = visible[0] === '0'
       container.classList.toggle('padded', padded)
-      paths[0].ownerSVGElement.setAttribute('viewBox', padded ? '32 0 144 40' : '0 0 176 40')
+      paths[0].ownerSVGElement.setAttribute('viewBox', padded ? '78 0 98 40' : '46 0 130 40')
       paths[0].style.display = padded ? 'none' : ''
     }
     if (visible !== previous || previousMode !== mode) {
@@ -239,8 +239,8 @@ export function supportsCompositedFractions() {
 function makeCanvasFractions(container) {
   container.innerHTML = places.slice(4).map((_, index) => `
     <div class="fraction">
+      <svg viewBox="0 0 46 40">${mark(index + 3)}</svg>
       <canvas width="260" height="80"></canvas>
-      <svg viewBox="0 0 46 40">${mark(index + 4, 24)}</svg>
     </div>`).join('')
   const contexts = [...container.querySelectorAll('canvas')].map(canvas => {
     const ctx = canvas.getContext('2d')
@@ -328,7 +328,7 @@ export function makeFractions(container) {
     const body = index === 0
       ? `<div class="fgroup">${cellBoxes}</div>`
       : `<img class="fstrip" alt="" width="260" height="80">`
-    return `<div class="fraction">${body}<svg viewBox="0 0 46 40">${mark(index + 4, 24)}</svg></div>`
+    return `<div class="fraction"><svg viewBox="0 0 46 40">${mark(index + 3)}</svg>${body}</div>`
   }).join('')
 
   const cells = [...container.querySelectorAll('.fcell')].map(el => [...el.querySelectorAll('img')])

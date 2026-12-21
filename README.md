@@ -6,7 +6,7 @@ Interplanetary Time, formerly Planck Clock, counts Planck intervals since the Bi
 
 ## Reading the clock
 
-The clock shows the count through novs, omitting the leading zero. Each mark names the place just before it.
+The clock omits the leading zero and trailing dot; each separator precedes the next group, with `·` starting the sub-nov display. Each mark names the place just before it.
 
 | Mark | Place | One step |
 | --- | --- | --- |
@@ -19,13 +19,13 @@ For a short appointment, take two digits from each side of the colon. In `01:8C`
 
 Switch between Argam numerals and A–F or open **Reading guide**. Copying gives plain hex with the internal place marks only, for example `505∷EAD2∵9544:7000` or `9544:7000` in compact mode.
 
-- **Display** offers a compact dec-and-nov view, the 36 places below the nov, optional human-scale highlighting and local Gregorian dates. The compact clock centers the colon and omits the trailing dot. Highlighting starts off. Small screens start in compact mode. Your choices are saved in this browser.
+- **Display** offers a compact dec-and-nov view, the 36 places below the nov, optional human-scale highlighting and local Gregorian dates. The clock starts expanded with the sub-nov places shown (unless reduced motion is preferred); compact mode centers the colon, and highlighting starts off. Your choices are saved in this browser.
 - **Below the nov** blends numeral shapes according to the fraction of a frame spent on each digit. The renderer counts complete cycles and weights the remaining partial cycle. When the difference from equal weights falls below one part in 4,096, it reuses the average of all sixteen shapes. Each bar under a mark shifts it sixteen places to the right.
 - **Zen** leaves only the reading on screen. Tap anywhere or press Escape to return.
 
 ## Events
 
-Choose **Add event** to insert a row. Enter a start and optional end in IPT or local Gregorian time. Switch formats to check the conversion, including Gregorian seconds. Click an event name to see both dates, with editing controls in the expanded row on small screens. Durations use hexadecimal decs and novs, and progress is the hexadecimal fraction elapsed.
+Choose **Add event** to insert a row. Enter a start and optional end in IPT or local Gregorian time. Switch formats to check the conversion, including Gregorian seconds. Distant events show unds and decs (`und∵dec`) in the table to fit. Click an event name to see both dates, with editing controls in the expanded row on small screens. Durations use hexadecimal decs and novs, and progress is the hexadecimal fraction elapsed.
 
 The numeral switch applies to every IPT reading, including events. In Argam mode, type A–F or a–f to see the corresponding digits in the time fields. You can switch numerals mid-edit. Copy and paste still use plain hexadecimal text.
 
