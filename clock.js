@@ -11,7 +11,7 @@ export const places = [
   'doz', 'und', 'dec', 'nov',
   'oct', 'sept', 'sext', 'quint',
   'quad', 'tri', 'bi', 'myr',
-  'unit',
+  'plin',
 ]
 
 // Divide only after adding the epoch so dates before 1970 also round down.

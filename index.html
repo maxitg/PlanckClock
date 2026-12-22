@@ -18,7 +18,7 @@
   <link rel="icon" href="./assets/clock.svg">
   <link rel="preload" href="./assets/manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?triplin"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icons" aria-hidden="true">
@@ -96,16 +96,25 @@
       <div class="guide-columns">
         <div>
           <h3>Reading the digits</h3>
-          <p>Interplanetary Time (IPT), formerly the Planck Clock, counts Planck intervals since the Big Bang. Select a digit or use the arrow keys to explore.</p>
-          <p>The label under each group tells you how long its last digit takes to advance. The colon marks the dec and the dot marks the nov. Each bar under a mark shifts it 16 digits to the right.</p>
-          <p>Each step left makes a tick 16 times longer. Starting at the colon, the prefixes <em>mo-</em>, <em>du-</em> and <em>tri-</em> take you from <em>dec</em> to <em>modec</em>, <em>dudec</em> and <em>tridec</em>.</p>
-          <p>The comparisons use decimal numbers. Distances show how far light travels in a vacuum in one tick, following the <a href="https://math.ucr.edu/home/baez/physics/Relativity/SpeedOfLight/fast_light.html"><em>c</em>&nbsp;=&nbsp;1 convention</a>. One AU is roughly the distance from Earth to the Sun.</p>
+          <p>Interplanetary Time (IPT), formerly the Planck Clock, counts Planck intervals, or <em>plins</em>, since the Big Bang. Select a digit or use the arrow keys to explore.</p>
+          <p>Each label gives the interval for the last digit in its group. The colon marks the dec and the dot marks the nov. Each bar below a mark shifts it 16 digits to the right.</p>
+          <p>Each step left multiplies the interval by 16. From the plin, the next places are <em>moplin</em> (16 plins), <em>duplin</em> (256 plins) and <em>triplin</em> (4,096 plins).</p>
         </div>
         <div>
           <h3>Six digits after nine</h3>
           <div id="key"></div>
           <p>Switch between Michael De Vlieger’s <a href="https://www.vincico.com/arqam/arqamexample20090611.pdf">Argam numerals</a> and A–F for ordinary hexadecimal.</p>
           <p>For an appointment, take two digits on each side of the colon. In <strong class="ipt">01:8C</strong>, <span class="ipt">01</span> gives the day and <span class="ipt">8C</span> picks a slot one dunov long, about five minutes.</p>
+        </div>
+        <div>
+          <h3>Place names</h3>
+          <p>The prefixes <em>mo-</em>, <em>du-</em> and <em>tri-</em> move one, two and three places to the left. Starting at the colon, read <em>dec</em>, <em>modec</em>, <em>dudec</em> and <em>tridec</em>.</p>
+          <p>When two vowels meet, insert a <em>v</em>. For example, <em>mo-</em> and <em>oct</em> form <em>movoct</em>, and <em>du-</em> and <em>und</em> form <em>duvund</em>.</p>
+        </div>
+        <div>
+          <h3>Scale comparisons</h3>
+          <p>Comparisons use decimal numbers. Distances show how far light travels in a vacuum during the selected interval (<a href="https://math.ucr.edu/home/baez/physics/Relativity/SpeedOfLight/fast_light.html"><em>c</em>&nbsp;=&nbsp;1</a>). One AU is roughly the Earth–Sun distance.</p>
+          <p>For an energy <em>E</em>, ℏ/E gives a characteristic time. A photon’s full wave period is h/E, which is 2π times as long.</p>
         </div>
       </div>
       <details>
@@ -181,7 +190,7 @@
     <p>Version 1 keeps the original clock’s starting count and rate. Everyone using this version gets the same reading for a given instant. The fine digits are a convention.</p>
     <h3>Age of the universe</h3>
     <p>The clock gives about 13.7896 billion years. A <a href="https://arxiv.org/pdf/2506.20707#page=47">joint CMB and DESI analysis</a> gives 13.781 ± 0.012 billion years under the standard flat ΛCDM model.</p>
-    <h3>One Planck interval</h3>
+    <h3>One plin (Planck interval)</h3>
     <p>Our rate implies 5.391158 × 10<sup>−44</sup> seconds, about 1.49 standard uncertainties below the <a href="https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf#page=45">CODATA estimate</a> of (5.391247 ± 0.000060) × 10<sup>−44</sup> seconds.</p>
     <h3>When the version changes</h3>
     <p>We’ll revisit the calibration when either uncertainty falls by a factor of 16 (0x10 in hexadecimal). That’s one more digit of precision.</p>

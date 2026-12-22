@@ -15,15 +15,31 @@ The clock omits the leading zero and trailing dot; each separator precedes the n
 | : | dec | 21 hours 53 minutes |
 | · | nov | 1.202 seconds |
 
-Within each group, the prefixes *mo-*, *du-* and *tri-* move one, two and three digits to the left. Read leftward from the colon to get *dec*, *modec*, *dudec* and *tridec*. Keep the hyphen before a vowel, as in *du-und* and *mo-oct*.
+The rightmost digit of the full count advances once per **plin**, short for *Planck interval*. A plin is the clock’s estimate of the Planck time. The clock counts whole plins whether or not physical time is discrete.
+
+| Hexadecimal count | IPT name | Plins (decimal) |
+| --- | --- | ---: |
+| `0x1` | plin | 1 |
+| `0x10` | moplin | 16 |
+| `0x100` | duplin | 256 |
+| `0x1000` | triplin | 4,096 |
+| `0x10000` | myr | 65,536 |
+
+Within each group, the prefixes *mo-*, *du-* and *tri-* move one, two and three digits to the left. Read leftward from the colon to get *dec*, *modec*, *dudec* and *tridec*. Insert a *v* before a vowel, as in *duvund* and *movoct*.
 
 For a short appointment, take two digits from each side of the colon. In `01:8C`, the day is `01` and the time slot is `8C`. One slot lasts a dunov, about five minutes and eight seconds. This short reading repeats every dudec, about 233 Earth days.
 
 Open **Reading guide** to expand the live clock and replace the events board with the guide. Each group shows how long its rightmost digit takes to advance. Select any digit or use the left and right arrows to move one place at a time. **Back to events** or Escape restores the previous view, including an unfinished edit. If **Below the nov** is off, the guide shows a still blend of the fast digits.
 
-For intervals under a year, the guide also gives the distance light travels in a vacuum during one tick, following the [natural units convention *c* = 1](https://math.ucr.edu/home/baez/physics/Relativity/SpeedOfLight/fast_light.html). For example, `1 mosept ≈ 4.48 ns ≈ 1.34 m`. Both conversions use the unrounded clock interval. For longer ticks, light-years would repeat the value in years. A du-und, for example, lasts about as long as [one cycle of Earth’s axial tilt](https://science.nasa.gov/science-research/earth-science/milankovitch-orbital-cycles-and-their-role-in-earths-climate/).
+For intervals under a year, the guide also gives the distance light travels in a vacuum during one tick, following the [natural units convention *c* = 1](https://math.ucr.edu/home/baez/physics/Relativity/SpeedOfLight/fast_light.html). For example, `1 mosept ≈ 4.48 ns ≈ 1.34 m`. Both conversions use the unrounded clock interval. For longer ticks, light-years would repeat the value in years. A duvund, for example, lasts about as long as [one cycle of Earth’s axial tilt](https://science.nasa.gov/science-research/earth-science/milankovitch-orbital-cycles-and-their-role-in-earths-climate/).
 
 The comparisons describe physical scales. A sept is about one cycle of a 3.6 GHz processor. At the [Large Hadron Collider’s 13.6 TeV collision energy](https://home.cern/science/accelerators/large-hadron-collider), the characteristic time [ℏ](https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf#page=45)/E is about 3.2 tris. This expresses an energy as a time scale. It does not measure the duration or spacing of collisions. A photon’s full wave period is *h/E*, or 2π times that characteristic time.
+
+The moplin and duplin examples use [two proposed energy scales](https://arxiv.org/pdf/hep-ph/0612206#page=2). For a weakly coupled heterotic string model at 5 × 10¹⁷ GeV, ℏ/E is about 1.5 moplins. At a grand unification scale of 2 × 10¹⁶ GeV, ℏ/E is about 2.4 duplins.
+
+The **triplin** example uses a hypothetical force carrier. In [Buchmüller, Domcke and Schmitz’s model](https://arxiv.org/pdf/1202.6679#page=14), the end of inflation produces heavy bosons that couple to baryon number minus lepton number (B−L). Their decays help populate the early universe with heavy neutrinos. A single such boson at rest has a 50% chance of decaying within about 1.2 triplins. This estimate depends on the model and has no experimental confirmation.
+
+The authors use *g*² ≈ π/6 and *v* = 5 × 10¹⁵ GeV (sections 2.2 and 4). Equation (6) gives the boson’s rest energy E₀ = √8 × *g* × *v* ≈ 1.02 × 10¹⁶ GeV. Neglecting the much smaller masses of the decay products, the [sum of squared charges](https://arxiv.org/pdf/1307.3887#page=110) in equation (17) is 13 + 3 = 16. This gives a total decay width Γ ≈ *g*² E₀/π ≈ 1.71 × 10¹⁵ GeV and a half-life ℏ ln(2)/Γ ≈ 2.68 × 10⁻⁴⁰ seconds, or 1.21 triplins.
 
 Switch between Argam numerals and A–F. Copying gives plain hex with the internal place marks only, for example `505∷EAD2∵9544:7000` or `9544:7000` in compact mode.
 

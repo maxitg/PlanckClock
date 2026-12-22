@@ -1,7 +1,7 @@
 import { calibration, countAtMicros, hexAt, nextNov } from './clock.js'
 import { clockCaption, iptText, makeDisplay, makeFractions, numeralKey } from './display.js'
 import { setupEvents } from './events.js'
-import { annotateClock } from './guide.js'
+import { annotateClock } from './guide.js?triplin'
 
 const byId = id => document.getElementById(id)
 const drawClock = makeDisplay(byId('clock'))

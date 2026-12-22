@@ -16,9 +16,9 @@ const scales = {
     example: 'Neptune’s orbit',
     steps: [
       'Neptune completes one orbit around the Sun in about an und.',
-      'The Great Pyramid of Giza is about 2 mo-unds old.',
-      'Earth’s axial tilt completes a full cycle in about a du-und.',
-      'Yellowstone’s last supereruption happened about a tri-und ago.',
+      'The Great Pyramid of Giza is about 2 movunds old.',
+      'Earth’s axial tilt completes a full cycle in about a duvund.',
+      'Yellowstone’s last supereruption happened about a trivund ago.',
     ],
   },
   dec: {
@@ -43,9 +43,9 @@ const scales = {
     example: 'Digital audio',
     steps: [
       'At 48 kHz, digital audio samples arrive just over one oct apart.',
-      'Sound travels about 10 cm through air in a mo-oct.',
-      'A honeybee beats their wings about once a du-oct.',
-      'Closing your eyelids in a blink takes about a tri-oct.',
+      'Sound travels about 10 cm through air in a movoct.',
+      'A honeybee beats its wings about once a duvoct.',
+      'Closing your eyelids in a blink takes about a trivoct.',
     ],
   },
   sept: {
@@ -111,13 +111,13 @@ const scales = {
       'Without new physics, the Higgs field turns unstable near the energy scale (ℏ/E) of a trimyr.',
     ],
   },
-  unit: {
+  plin: {
     example: 'Planck time',
     steps: [
-      'A unit is one Planck time, where quantum gravity is expected to replace smooth spacetime.',
-      'In heterotic string theory, light crosses a fundamental vibrating string in roughly a mo-unit.',
-      'Grand Unified Theories merge the strong, weak, and electromagnetic forces around 2 du-units (ℏ/E).',
-      '????',
+      'A plin is this clock’s estimate of the Planck time. Whether time itself is discrete is an open question.',
+      'At a proposed string scale of 5 × 10¹⁷ GeV, ℏ/E is about 1.5 moplins.',
+      'The strong, weak and electromagnetic forces may unify near 2 × 10¹⁶ GeV (ℏ/E ≈ 2.4 duplins).',
+      'In one model, B−L bosons produced at the end of inflation have a half-life of about 1.2 triplins.',
     ],
   },
 }
@@ -163,12 +163,14 @@ function lightDistance(seconds) {
 }
 
 // Each name refers to the rightmost digit of its group. Work back from
-// the unit so omitting the initial zero never changes the scale.
+// the plin so omitting the initial zero never changes the scale.
 export function digitScale(index) {
-  const name = places[Math.floor(index / 4)]
+  // A cached clock.js can still call the last group "unit".
+  const place = places[Math.floor(index / 4)]
+  const name = place === 'unit' ? 'plin' : place
   const offset = 3 - index % 4
   const prefix = prefixes[offset]
-  const joiner = prefix && /^[aeiou]/.test(name) ? '-' : ''
+  const joiner = prefix && /^[aeiou]/.test(name) ? 'v' : ''
   const amount = '1 ' + prefix + joiner + name
   const { example, steps } = scales[name]
   const seconds = interval * 16 ** (places.length * 4 - 1 - index)

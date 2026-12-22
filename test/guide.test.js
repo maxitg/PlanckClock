@@ -38,15 +38,55 @@ test('each digit has a place name read from right to left and names its own unit
   assert.ok(known.every(d => d.description.includes(d.amount.slice(2))))
   assert.ok(known.every(d => !/\bticks?\b/i.test(d.description)))
   assert.equal(new Set(digits.map(d => d.amount)).size, digits.length)
-  assert.ok(digits.every(d => /^1 [a-z-]+$/.test(d.amount)))
+  assert.ok(digits.every(d => /^1 [a-z]+$/.test(d.amount)))
   assert.deepEqual(digits.slice(4, 20).reverse().map(d => d.amount), [
-    '1 oct', '1 mo-oct', '1 du-oct', '1 tri-oct',
+    '1 oct', '1 movoct', '1 duvoct', '1 trivoct',
     '1 nov', '1 monov', '1 dunov', '1 trinov',
     '1 dec', '1 modec', '1 dudec', '1 tridec',
-    '1 und', '1 mo-und', '1 du-und', '1 tri-und',
+    '1 und', '1 movund', '1 duvund', '1 trivund',
   ])
   assert.equal(digits[36].amount, '1 tritri')
-  assert.equal(digits[50].amount, '1 mo-unit')
+  assert.deepEqual(digits.slice(-4).reverse().map(d => d.amount), [
+    '1 plin', '1 moplin', '1 duplin', '1 triplin',
+  ])
+})
+
+test('a cached clock with the old unit name still renders all four plin hints', t => {
+  const last = places.length - 1
+  const original = places[last]
+  t.after(() => { places[last] = original })
+  places[last] = 'unit'
+  for (const [offset, name] of ['plin', 'moplin', 'duplin', 'triplin'].entries()) {
+    const digit = digitScale(51 - offset)
+    assert.equal(digit.name, 'plin')
+    assert.equal(digit.amount, '1 ' + name)
+    assert.equal(digit.example, 'Planck time')
+    assert.ok(digit.description.includes(name))
+  }
+})
+
+test('moplin and duplin examples use the characteristic time ℏ/E', () => {
+  const hbar = 6.582119569e-25 // GeV s
+  const unification = hbar / 2e16
+  const duplin = digitScale(49)
+  const moplin = digitScale(50)
+  const plin = digitScale(51)
+  assert.equal(duplin.seconds, 256 * plin.seconds)
+  assert.ok(moplin.description.includes((hbar / 5e17 / moplin.seconds).toFixed(1) + ' moplins'))
+  assert.ok(duplin.description.includes((unification / duplin.seconds).toFixed(1) + ' duplins'))
+})
+
+test('the triplin example uses the B−L boson rest-frame half-life', () => {
+  const triplin = digitScale(48)
+  assert.equal(triplin.seconds, 4096 * digitScale(51).seconds)
+
+  // arXiv:1202.6679, Eqs. (6) and (17), neglecting daughter masses.
+  const gSquared = Math.PI / 6
+  const restEnergy = Math.sqrt(8 * gSquared) * 5e15 // GeV
+  const width = gSquared * restEnergy * (13 + 3) / (16 * Math.PI)
+  const halfLife = 6.582119569e-25 * Math.LN2 / width
+  assert.ok(triplin.description.includes('half-life'))
+  assert.ok(triplin.description.includes((halfLife / triplin.seconds).toFixed(1) + ' triplins'))
 })
 
 test('short steps show light travel from the unrounded interval and long steps omit light-years', () => {
