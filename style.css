@@ -151,10 +151,10 @@ nav button:hover, .github:hover { color: var(--mint); }
   margin: clamp(32px, 2.7vw, 48px) auto 0;
   contain: layout style;
 }
-#clock .group {
-  filter: drop-shadow(0 0 14px #9bd6e026);
-  contain: layout style;
-}
+#clock .group { contain: layout style; }
+/* Safari clips a group's overflow if it has both a filter and will-change.
+   The compact colon straddles the group's edge, so the glow goes on the SVG. */
+#clock .group svg { filter: drop-shadow(0 0 14px #9bd6e026); }
 #clock .group:last-child { will-change: transform; }
 #clock.padded { --doz-width: 98fr; }
 .compact #clock { grid-template-columns: repeat(2, 1fr); width: min(90%, 720px); }
